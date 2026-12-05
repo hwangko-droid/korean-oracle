@@ -253,9 +253,20 @@ body.home-bg .app{padding-left:0;padding-right:0;padding-bottom:64px}
 .bg-cta{position:absolute;left:7%;top:56%;width:86%;height:9.5%;
   background:transparent;border:none;cursor:pointer;border-radius:16px;-webkit-tap-highlight-color:rgba(216,184,120,.25)}
 .bg-cta:active{background:rgba(216,184,120,.18)}
+/* 이미지에 그려진 핸버거·프로필·명언 화살표는 누르지 않는다. 버튼처럼 보이지 않게 덮는다. */
+.fake-cover{position:absolute;pointer-events:none;z-index:2}
+.fake-menu{left:3.4%;top:2.4%;width:6.4%;height:3.6%;background:#fdf8f1;border-radius:8px}
+.fake-profile{left:89.4%;top:1.8%;width:7.8%;height:5.2%;background:#fdf8f0;border-radius:50%}
+.fake-chev{left:85.6%;top:87.6%;width:6.4%;height:3.6%;background:#f6eee3;border-radius:6px}
+/* 카테고리 카드는 실제 선택이다. 이미지 위에 진짜 버튼을 얹는다. */
+.home-cats-hit{position:absolute;z-index:3;left:4.6%;top:68.6%;width:90.8%;height:14.4%;display:grid;grid-template-columns:repeat(6,1fr);gap:1.8%}
+.home-cat-hit{border:none;background:transparent;cursor:pointer;border-radius:14px;padding:0;min-width:0;-webkit-tap-highlight-color:rgba(184,146,74,.25)}
+.home-cat-hit:active{background:rgba(184,146,74,.2)}
+.home-cat-hit:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
+button.home-cat{font:inherit;color:inherit;width:100%;appearance:none}
 /* 이미지가 없을 때 대체 화면 */
 .bgfallback{display:none}
-.bgwrap.noimg .bgimg, .bgwrap.noimg .bg-cta{display:none}
+.bgwrap.noimg .bgimg, .bgwrap.noimg .bg-cta, .bgwrap.noimg .fake-cover, .bgwrap.noimg .home-cats-hit{display:none}
 .bgwrap.noimg .bgfallback{display:block;padding:30px 18px 0}
 .bf-title{font-family:var(--serif);font-weight:800;font-size:2rem;color:var(--ink);text-align:center;line-height:1.35}
 .bf-sub{font-family:var(--ui);color:var(--sub);text-align:center;font-size:.9rem;margin:10px 0 22px}
@@ -276,6 +287,17 @@ body.home-bg .app{padding-left:0;padding-right:0;padding-bottom:64px}
            onerror="document.getElementById('bgwrap').classList.add('noimg')">
       <!-- 이미지 속 '카드 뽑기' 버튼 위에 얹는 투명 버튼 (%좌표라 기기 무관하게 정렬) -->
       <button class="bg-cta" onclick="goCategory()" aria-label="카드 뽑기"></button>
+      <div class="fake-cover fake-menu" aria-hidden="true"></div>
+      <div class="fake-cover fake-profile" aria-hidden="true"></div>
+      <div class="fake-cover fake-chev" aria-hidden="true"></div>
+      <div class="home-cats-hit">
+        <button class="home-cat-hit" type="button" onclick="pickCat(0)" aria-label="연애운, 사랑과 관계"></button>
+        <button class="home-cat-hit" type="button" onclick="pickCat(1)" aria-label="직장운, 일과 커리어"></button>
+        <button class="home-cat-hit" type="button" onclick="pickCat(2)" aria-label="학업운, 공부와 성장"></button>
+        <button class="home-cat-hit" type="button" onclick="pickCat(3)" aria-label="인간관계, 사람과 소통"></button>
+        <button class="home-cat-hit" type="button" onclick="pickCat(4)" aria-label="금전운, 재물과 기회"></button>
+        <button class="home-cat-hit" type="button" onclick="pickCat(5)" aria-label="건강운, 몸과 마음"></button>
+      </div>
       <!-- 이미지가 안 뜰 때 대체 화면 -->
       <div class="bgfallback">
         <div class="bf-title">오늘의 괘를<br>뽑아보세요</div>
@@ -284,6 +306,14 @@ body.home-bg .app{padding-left:0;padding-right:0;padding-bottom:64px}
           <div class="t"><span class="ico">🃏</span>카드 뽑기</div>
           <div class="s">마음을 비우고 선택하세요</div>
         </button>
+        <div class="home-cats">
+          <button class="home-cat" type="button" onclick="pickCat(0)"><span class="e">❤</span><span class="n">연애운</span><span class="s">사랑과 관계</span></button>
+          <button class="home-cat" type="button" onclick="pickCat(1)"><span class="e">💼</span><span class="n">직장운</span><span class="s">일과 커리어</span></button>
+          <button class="home-cat" type="button" onclick="pickCat(2)"><span class="e">📖</span><span class="n">학업운</span><span class="s">공부와 성장</span></button>
+          <button class="home-cat" type="button" onclick="pickCat(3)"><span class="e">👥</span><span class="n">인간관계</span><span class="s">사람과 소통</span></button>
+          <button class="home-cat" type="button" onclick="pickCat(4)"><span class="e">💰</span><span class="n">금전운</span><span class="s">재물과 기회</span></button>
+          <button class="home-cat" type="button" onclick="pickCat(5)"><span class="e">🌿</span><span class="n">건강운</span><span class="s">몸과 마음</span></button>
+        </div>
         <div class="quote"><div class="seal">易</div>
           <div class="qt"><div class="q">변화 속에서 길을 찾고,<br>지혜로 오늘을 살아가라.</div><div class="src">— 주역, 계사전 —</div></div>
         </div>

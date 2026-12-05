@@ -150,8 +150,24 @@ textarea:focus{outline:none;border-color:var(--gold);}
 .isec{margin-bottom:12px;}
 .isec-t{font-size:12px;font-weight:500;color:var(--gold);margin-bottom:6px;}
 .isec-b{font-size:13px;line-height:1.8;color:var(--ink);padding:10px 12px;background:rgba(180,140,80,.06);border-left:3px solid var(--gold);border-radius:0 6px 6px 0;}
-.isec-b .hj{font-family:'Noto Serif KR';color:var(--ink);font-size:14px;font-weight:600;display:block;margin-bottom:4px;}
-.isec-b .meaning{font-size:13px;color:var(--muted);display:block;}
+.isec-b{word-break:keep-all;overflow-wrap:break-word;}
+.isec-b.yao-stack{background:transparent;border-left:none;padding:0;}
+.yao-bit{margin-bottom:8px;}
+.yao-pair{display:flex;flex-direction:column;gap:8px;margin:2px 0 12px;}
+.yao-src,.yao-mod{border-radius:8px;padding:10px 12px;}
+.yao-src{background:rgba(42,31,14,.04);border:1px dashed rgba(180,140,80,.55);}
+.yao-mod{background:rgba(180,140,80,.1);border-left:3px solid var(--gold);}
+.yao-lab{font-size:11px;letter-spacing:.12em;font-weight:600;color:var(--gold);margin-bottom:6px;}
+.yao-src .hj{font-family:'Noto Serif KR',serif;color:var(--ink);font-size:17px;font-weight:600;line-height:1.7;letter-spacing:.04em;display:block;margin:0;word-break:keep-all;overflow-wrap:anywhere;}
+.yao-mod .meaning{font-size:15px;line-height:1.8;color:var(--ink);display:block;margin:0;word-break:keep-all;overflow-wrap:break-word;}
+.res-actions{display:flex;gap:8px;margin:12px 0 14px;}
+.res-actions .btn{width:auto;flex:1 1 0;min-width:0;padding:12px 8px;font-size:14px;white-space:nowrap;}
+@media (max-width:380px){
+  .res-actions .btn{font-size:13px;padding:12px 6px;letter-spacing:0;}
+  .yao-src .hj{font-size:16px;}
+  .yao-mod .meaning{font-size:14.5px;}
+  .card{padding:16px 14px;}
+}
 .isec-b .chg-badge{display:inline-block;background:var(--red);color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;margin-right:4px;vertical-align:middle;}
 .ai-wrap{background:linear-gradient(135deg,rgba(180,140,80,.08),rgba(44,74,122,.05));border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:14px;}
 .ai-title{font-size:12px;font-weight:500;color:var(--gold);letter-spacing:2px;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
@@ -341,10 +357,10 @@ textarea:focus{outline:none;border-color:var(--gold);}
           <div id="aierr" class="ai-err hidden"></div>
         </div>
       </div>
-      <div style="display:flex;gap:8px;margin-bottom:14px;margin-top:12px;">
-        <button class="btn btn-s" id="saveBtn" onclick="saveRec()" style="font-size:13px;">저장</button>
-        <button class="btn btn-p" onclick="openShare()" style="font-size:13px;flex:1;" id="shareBtn">🔗 공유</button>
-        <button class="btn btn-s" id="newBtn" onclick="resetAll()" style="font-size:13px;">새 점괘</button>
+      <div class="res-actions">
+        <button class="btn btn-s" id="saveBtn" type="button" onclick="saveRec()">저장</button>
+        <button class="btn btn-p" type="button" onclick="openShare()" id="shareBtn">🔗 공유</button>
+        <button class="btn btn-s" id="newBtn" type="button" onclick="resetAll()">새 점괘</button>
       </div>
     </div>
   </div>
@@ -536,6 +552,7 @@ const T = {
     saveBadge: '✓ 저장되었습니다',
     present: '본괘', future: '지괘',
     rule: '해석 규칙', keyline: '핵심 효사', question: '고민',
+    srcLab: '효사 원문', modLab: '현대 해석',
     noQ: '고민 없음',
     lineNames: ['초효(初爻)','이효(二爻)','삼효(三爻)','사효(四爻)','오효(五爻)','상효(上爻)'],
     lineShort: ['1효','2효','3효','4효','5효','6효'],
@@ -577,6 +594,7 @@ const T = {
     saveBadge: '✓ Reading Saved',
     present: 'Present Hexagram', future: 'Future Hexagram',
     rule: 'Reading Rule', keyline: 'Key Lines', question: 'Your Question',
+    srcLab: 'Line text', modLab: 'Modern reading',
     noQ: 'No specific question',
     lineNames: ['Line 1 (初爻)','Line 2 (二爻)','Line 3 (三爻)','Line 4 (四爻)','Line 5 (五爻)','Line 6 (上爻)'],
     lineShort: ['L1','L2','L3','L4','L5','L6'],
@@ -1046,7 +1064,9 @@ async function renderInterp(mH,zH,ci,mL,zL){
   function getDisplay(ydata, idx) {
     const hj = ydata.hj[idx] || '';
     const meaning = LANG==='ko' ? (ydata.ko[idx]||'') : (ydata.en[idx]||'');
-    return `<span class="hj">${hj}</span><span class="meaning">${meaning}</span>`;
+    const src = hj ? `<div class="yao-src"><div class="yao-lab">${t('srcLab')}</div><p class="hj">${hj}</p></div>` : '';
+    const mod = meaning ? `<div class="yao-mod"><div class="yao-lab">${t('modLab')}</div><p class="meaning">${meaning}</p></div>` : '';
+    return `<div class="yao-pair">${src}${mod}</div>`;
   }
 
   // AI용 심층 효사
@@ -1131,7 +1151,7 @@ async function renderInterp(mH,zH,ci,mL,zL){
   const se=document.getElementById('istat');
   se.innerHTML=`
     <div class="isec"><div class="isec-t">${t('rule')}</div><div class="isec-b">${ruleText}</div></div>
-    <div class="isec"><div class="isec-t">${t('keyline')}</div><div class="isec-b">${kl.map(l=>`<div style="margin-bottom:6px">${l}</div>`).join('')}</div></div>
+    <div class="isec"><div class="isec-t">${t('keyline')}</div><div class="isec-b yao-stack">${kl.map(l=>`<div class="yao-bit">${l}</div>`).join('')}</div></div>
     ${concern?`<div class="isec"><div class="isec-t">${t('question')}</div><div class="isec-b"><em>"${concern}"</em></div></div>`:''}
   `;
   cHTML=se.innerHTML;
