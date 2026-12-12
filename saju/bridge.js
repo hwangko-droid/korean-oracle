@@ -16,21 +16,41 @@
     catch (e) { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); }
   }
 
+  function whenVisible(signal) {
+    return new Promise(function (resolve, reject) {
+      if (!document.hidden) return resolve();
+      var done = function () { if (!document.hidden) { document.removeEventListener('visibilitychange', done); resolve(); } };
+      document.addEventListener('visibilitychange', done);
+      if (signal) signal.addEventListener('abort', function () { document.removeEventListener('visibilitychange', done); reject(fail('cancelled')); });
+    });
+  }
+
   var sample = {
     json: async function (prompt, opts) {
       opts = opts || {};
       var res, data;
-      try {
-        res = await fetch(WORKER, {
+      var send = function () {
+        return fetch(WORKER, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ prompt: prompt }),
           signal: opts.signal
         });
-      } catch (e) {
-        if (e && e.name === 'AbortError') throw fail('cancelled');
-        throw fail('worker_down');
-      }
+      };
+      // 앱을 벗어난 사이 휴대폰이 연결을 끊으면, 돌아왔을 때 한 번 더 보낸다.
+      var leftApp = document.hidden;
+      var onHide = function () { if (document.hidden) leftApp = true; };
+      document.addEventListener('visibilitychange', onHide);
+      try {
+        try { res = await send(); }
+        catch (e) {
+          if (e && e.name === 'AbortError') throw fail('cancelled');
+          if (!leftApp && !document.hidden) throw fail('worker_down');
+          await whenVisible(opts.signal);
+          try { res = await send(); }
+          catch (e2) { if (e2 && e2.name === 'AbortError') throw fail('cancelled'); throw fail('worker_down'); }
+        }
+      } finally { document.removeEventListener('visibilitychange', onHide); }
       try { data = await res.json(); } catch (e) { data = null; }
       if (res.status === 429) throw fail('rate_limited');
       if (!res.ok || !data) throw fail('worker_down', data && data.error);

@@ -280,7 +280,7 @@ table.kv td:first-child{width:7.5em;white-space:nowrap}
     <div class="bench-head">
       <h1>사주 카드 공방</h1>
       <p>생년월일시를 넣으면 「사주팔자 보는 순서」 열 단계대로 카드를 만든다. 글자 · 십신 · 합충 · 신살 · 점수 · 대운은 만세력 코드가 계산하고, 해석과 쉬운 말은 AI가 문서의 원칙대로 쓴다.</p>
-      <p class="notice">휴대폰 판 · 판 7 · 2026-12-12 · 저장한 카드는 이 기기 안에만 남습니다 · 탭마다 맨 위에 한눈에 요약, 칸은 제목을 눌러 접고 펴기, 휴대폰에서는 표를 줄 카드로 (판 6: 입력 화면 분리 · 판 4: 세 갈래 해석, 주제, 시주 대안, 가족 겹쳐 보기, 혼자 읽는 법 표)</p>
+      <p class="notice">휴대폰 판 · 판 8 · 2026-12-12 · 저장한 카드는 이 기기 안에만 남습니다 · 앱을 벗어났다 돌아와도 보던 카드와 받은 해석이 남고, 끊긴 해석은 빠진 부분만 이어 받기 (판 7: 탭마다 맨 위에 한눈에 요약, 칸은 제목을 눌러 접고 펴기, 휴대폰에서는 표를 줄 카드로 · 판 6: 입력 화면 분리 · 판 4: 세 갈래 해석, 주제, 시주 대안, 가족 겹쳐 보기, 혼자 읽는 법 표)</p>
     </div>
     <form class="panel" id="f" novalidate>
       <p class="fgroup">누구</p>
@@ -1141,6 +1141,7 @@ function buildTabs(card){
 /* 계산한 뒤에는 입력 칸을 접고 원국을 바로 보여 준다 */
 function fold(on){
   $('.wrap').classList.toggle('on-card', on);
+  setTimeout(saveSession, 0);
   window.scrollTo(0, 0);
   const s = $('#foldSum');
   if (on && CALC) { const I = CALC.input; s.textContent = `${I.name || '이름 없음'} · ${I.y}.${I.m}.${I.d}${I.cal === 'solar' ? '' : '(음)'} ${I.hasTime ? I.time : '시 모름'} · ${I.gender === 'm' ? '남' : '여'}`; }
@@ -1436,6 +1437,7 @@ function render(){
   card.querySelectorAll('textarea[data-q]').forEach(t => t.addEventListener('input', () => { ANSWERS[READ.questions[+t.dataset.q]] = t.value; }));
   const rb = $('#rereadBtn'); if (rb) rb.addEventListener('click', () => askClaude(true));
   bindExtras();
+  syncReadBtn(); saveSession();
 }
 
 /* ---------- form ---------- */
@@ -1516,8 +1518,15 @@ $('#applyBtn').addEventListener('click', () => {
   catch (e) { $('#copyStatus').textContent = 'AI의 답을 처음부터 끝까지 그대로 붙여 넣어 주세요. (' + e.message + ')'; }
 });
 
-async function askClaude(reread){
-  if (!reread) { if (!doCalc(readForm())) return; }
+/* 판 8: 해석은 부분마다 받는 즉시 카드에 채우고 이 기기에 남긴다.
+   앱을 벗어났다 돌아와 화면이 새로 열려도, 받은 부분은 그대로이고 빠진 부분만 이어 받는다. */
+const partHas = { core: r => !!(r && r.gyeok), b: r => !!(r && r.pillars), c: r => !!(r && (r.daeun || r.seun)) };
+function missingOf(r){ return ['core', 'b', 'c'].filter(p => !partHas[p](r)); }
+function isPartial(){ return !!(CALC && READ && missingOf(READ).length && missingOf(READ).length < 3); }
+async function askClaude(mode){
+  const reread = mode === true;
+  const resume = mode === 'resume' && isPartial();
+  if (!reread && !resume) { if (!doCalc(readForm())) return; }
   if (!CALC) return;
   const sample = await sampleP;
   const c = CALC;
@@ -1530,26 +1539,36 @@ async function askClaude(reread){
   if (!sample) { openManual(buildPrompt(c, prev, answers, 'all'), manualWhy || '이 화면에서는 페이지가 AI를 직접 부를 수 없습니다.', reread ? 'reread' : 'card'); return; }
   CTLS = [];
   busy(true);
+  PENDING = { kind: reread ? 'reread' : 'card', at: Date.now() }; saveSession();
   const prog = { core: 0, b: 0, c: 0 };
-  const show = () => setStatus(`AI가 문서 순서대로 읽는 중… 핵심 ${prog.core.toLocaleString()}자 · 기둥 · 관계 ${prog.b.toLocaleString()}자 · 대운 · 세운 ${prog.c.toLocaleString()}자. 보통 1~3분 걸립니다.`);
+  const show = () => setStatus(`AI가 문서 순서대로 읽는 중… 핵심 ${prog.core.toLocaleString()}자 · 기둥 · 관계 ${prog.b.toLocaleString()}자 · 대운 · 세운 ${prog.c.toLocaleString()}자. 보통 1~3분 걸립니다. 받은 부분은 바로 이 기기에 남습니다.`);
   const run = (part, core) => { const ac = new AbortController(); CTLS.push(ac); return sample.json(buildPrompt(c, prev, answers, part, core), { modelTier: 'complex', signal: ac.signal, cache: reread ? false : true, onText: ({ text }) => { prog[part] = text.length; show(); } }); };
   show();
-  let acc = reread ? mergeRead({}, READ) : { steps: {} };
+  let acc = (reread || resume) ? mergeRead({}, READ) : { steps: {} };
+  const want = resume ? missingOf(READ) : ['core', 'b', 'c'];
+  const keep = (v, part) => {
+    if (!v || typeof v !== 'object') return false;
+    if (CALC !== c) return false;
+    acc = mergeRead(acc, v); READ = acc; render(); busy(true); saveSession();
+    return true;
+  };
   try {
-    const core = await run('core');
-    if (!core || typeof core !== 'object' || !core.gyeok) throw { code: 'invalid_json' };
-    acc = mergeRead(acc, core); READ = acc; render(); busy(true);
-    const res = await Promise.allSettled([run('b', core), run('c', core)]);
+    let core = acc;
+    if (want.includes('core')) {
+      core = await run('core');
+      if (!core || typeof core !== 'object' || !core.gyeok) throw { code: 'invalid_json' };
+      keep(core, 'core');
+    }
+    const rest = want.filter(p => p !== 'core');
+    const res = await Promise.allSettled(rest.map(p => run(p, core).then(v => { if (!keep(v, p)) throw { code: 'invalid_json' }; return v; })));
     const missing = []; let cancelled = false;
     res.forEach((x, i) => {
-      const part = i ? 'c' : 'b';
-      if (x.status === 'fulfilled' && x.value && typeof x.value === 'object') acc = mergeRead(acc, x.value);
-      else { missing.push(PARTS[part].label); if (x.reason && x.reason.code === 'cancelled') cancelled = true; }
+      if (x.status !== 'fulfilled') { missing.push(PARTS[rest[i]].label); if (x.reason && x.reason.code === 'cancelled') cancelled = true; }
     });
-    if (reread && res[1].status === 'fulfilled') { const keep = {}; (acc.questions || []).forEach(q => { if (ANSWERS[q]) keep[q] = ANSWERS[q]; }); ANSWERS = keep; }
+    if (reread && rest.includes('c') && res[rest.indexOf('c')].status === 'fulfilled') { const kp = {}; (acc.questions || []).forEach(q => { if (ANSWERS[q]) kp[q] = ANSWERS[q]; }); ANSWERS = kp; }
     READ = acc; render();
-    if (cancelled) setStatus('멈췄습니다. 받은 데까지만 카드에 채웠습니다.');
-    else if (missing.length) setStatus(`${missing.join(', ')} 부분을 받지 못했습니다${reread ? ' (그 부분은 이전 읽기를 그대로 둠)' : ''}. 한 번 더 누르면 받은 부분은 바로 다시 쓰고 빠진 부분만 새로 받습니다.`, true);
+    if (cancelled) setStatus('멈췄습니다. 받은 데까지만 카드에 채웠습니다.' + (isPartial() ? ' "빠진 부분 이어 받기"를 누르면 나머지만 받습니다.' : ''));
+    else if (missing.length) setStatus(`${missing.join(', ')} 부분을 받지 못했습니다${reread ? ' (그 부분은 이전 읽기를 그대로 둠)' : ''}. ${isPartial() ? '"빠진 부분 이어 받기"를 누르면 받은 부분은 두고 빠진 부분만 새로 받습니다.' : '한 번 더 눌러 주세요.'}`, true);
     else setStatus(reread ? '삶의 답을 반영해 다시 읽었습니다.' : '해석을 채웠습니다. "삶" 탭의 확인 질문에 답하면 다시 읽을 수 있습니다.');
   } catch (e) {
     const code = e && e.code;
@@ -1557,6 +1576,7 @@ async function askClaude(reread){
     else if (['worker_down','not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)) openManual(buildPrompt(c, prev, answers, 'all'), ERR[code] || '이 화면에서는 페이지가 AI를 직접 부를 수 없습니다.', reread ? 'reread' : 'card');
     else setStatus((ERR[code] || ERR.upstream_error) + (code ? ' (' + code + ')' : ''), true);
   } finally {
+    PENDING = null; saveSession();
     busy(false);
   }
 }
@@ -1573,19 +1593,19 @@ async function askPair(k){
   const sample = await sampleP;
   if (!sample) { openManual(prompt, manualWhy || '이 화면에서는 페이지가 AI를 직접 부를 수 없습니다.', 'pair:' + k); return; }
   const ac = new AbortController(); CTLS = [ac]; busy(true);
+  PENDING = { kind: 'pair', at: Date.now() }; saveSession();
   setStatus('두 사주를 겹쳐 읽는 중…');
   try {
     const data = await sample.json(prompt, { modelTier: 'complex', signal: ac.signal, cache: true, onText: ({ text }) => setStatus(`두 사주를 겹쳐 읽는 중… ${text.length.toLocaleString()}자`) });
     if (!data || !Array.isArray(data.points)) throw { code: 'invalid_json' };
-    FAMREAD[k] = data; render(); setStatus('겹쳐 읽기를 채웠습니다. 저장을 누르면 이 카드와 함께 남습니다.');
+    FAMREAD[k] = data; PENDING = null; render(); setStatus('겹쳐 읽기를 채웠습니다. 저장을 누르면 이 카드와 함께 남습니다.');
   } catch (e) {
     const code = e && e.code;
     if (code === 'cancelled') setStatus('멈췄습니다.');
     else if (['worker_down','not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)) openManual(prompt, ERR[code] || '이 화면에서는 페이지가 AI를 직접 부를 수 없습니다.', 'pair:' + k);
     else setStatus((ERR[code] || ERR.upstream_error) + (code ? ' (' + code + ')' : ''), true);
-  } finally { busy(false); }
+  } finally { PENDING = null; saveSession(); busy(false); }
 }
-$('#readBtn').addEventListener('click', () => askClaude(false));
 $('#closeManual').addEventListener('click', () => { $('#manual').hidden = true; });
 $('#stopBtn').addEventListener('click', () => CTLS.forEach(a => a.abort()));
 
@@ -1624,11 +1644,49 @@ $('#dlBtn').addEventListener('click', async () => {
   catch (e) { $('#saveStatus').textContent = e && e.code === 'cancelled' || (e && e.code === 'declined') ? '' : '파일을 만들지 못했습니다.'; }
 });
 
-/* ---------- start: example ---------- */
+/* ---------- 판 8: 지금 보던 카드를 이 기기에 남기기 ---------- */
+const SESS = 'saju-card-session-v1';
+let PENDING = null;
+function saveSession(){
+  if (!CALC) return;
+  if (CALC.input.example && !READ) { try { localStorage.removeItem(SESS); } catch {} return; }
+  const rec = { input: CALC.input, read: READ, answers: ANSWERS, pairs: PAIRS, famread: FAMREAD, active: ACTIVE,
+    onCard: $('.wrap').classList.contains('on-card'), pending: PENDING, at: Date.now() };
+  try { localStorage.setItem(SESS, JSON.stringify(rec)); } catch {}
+}
+function loadSession(){
+  try {
+    const s = JSON.parse(localStorage.getItem(SESS) || 'null');
+    if (!s || !s.input || !s.input.y) return null;
+    if (Date.now() - (s.at || 0) > 1000 * 60 * 60 * 24 * 30) return null;
+    return s;
+  } catch { return null; }
+}
+const READ_LABEL = $('#readBtn').textContent;
+function syncReadBtn(){ $('#readBtn').textContent = isPartial() ? '빠진 부분 이어 받기' : READ_LABEL; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveSession(); });
+window.addEventListener('pagehide', saveSession);
+$('#readBtn').addEventListener('click', () => askClaude(isPartial() ? 'resume' : false));
+function restore(s){
+  fillForm(s.input);
+  CALC = compute(s.input); READ = s.read || null; ANSWERS = s.answers || {}; PAIRS = s.pairs || []; FAMREAD = s.famread || {};
+  ACTIVE = s.active || 'won';
+  render();
+  if (s.onCard) fold(true);
+  if (s.pending) {
+    const what = s.pending.kind === 'reread' ? '삶의 답으로 다시 읽기' : s.pending.kind === 'pair' ? '겹쳐 읽기' : '해석 받기';
+    if (s.pending.kind === 'card' && isPartial()) setStatus(`앱을 벗어난 사이 ${what}가 끊겼습니다. 받은 부분은 그대로 두었습니다. "빠진 부분 이어 받기"를 누르면 나머지만 받습니다.`, true);
+    else if (s.pending.kind === 'card' && !READ) setStatus(`앱을 벗어난 사이 ${what}가 끊겼습니다. "해석 받기"를 한 번 더 눌러 주세요.`, true);
+    else if (s.pending.kind !== 'card') setStatus(`앱을 벗어난 사이 ${what}가 끊겼습니다. 이전 내용은 그대로 있습니다. 한 번 더 눌러 주세요.`, true);
+    PENDING = null; saveSession();
+  }
+}
+
+/* ---------- start: example, or the card left open ---------- */
 const EXAMPLE = { name: '김하늘', rel: '예시 인물', gender: 'f', cal: 'solar', y: 1990, m: 5, d: 15, time: '10:20', noTime: false, view: new Date().getFullYear(), sect: 2, life: '', example: true };
 fillForm(EXAMPLE);
 renderSaved();
-function boot(){ try { CALC = compute(EXAMPLE); render(); } catch (e) { setStatus(e.message, true); } }
+function boot(){ const ss = loadSession(); if (ss) { try { restore(ss); return; } catch (e) {} } try { CALC = compute(EXAMPLE); render(); } catch (e) { setStatus(e.message, true); } }
 if (typeof Solar !== 'undefined') boot(); else window.addEventListener('load', boot);
 window.__saju = { compute, preview: rd => { READ = rd; render(); }, buildPrompt: (p, k) => buildPrompt(CALC, null, [], p, k), pairs: (p, f) => { PAIRS = p; FAMREAD = f || {}; render(); } };
 })();
