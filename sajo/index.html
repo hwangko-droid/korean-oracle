@@ -85,6 +85,8 @@ details{margin-top:12px}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;max-height:260px;overflow:auto}
 .note{font-size:14px;color:var(--mute);margin:0}
+[hidden]{display:none!important}
+.gm{margin:0 0 6px;font-size:16px}.steps{margin:4px 0 10px;padding-left:22px;font-size:15px;line-height:1.6}a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.keybox{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
 .msg{margin-top:10px;padding:10px 12px;border-radius:10px;background:light-dark(#fff4d1,#3a3010);font-size:15px}
 .msg:empty{display:none}
 .tl{margin-top:8px}
@@ -132,11 +134,20 @@ a{color:var(--blue2)}
       <p class="note">사진이 밖으로 나가지 않아요. 같은 사조를 다시 누르면 붓질이 조금씩 달라져요.</p>
     </div>
     <div id="aiBox" hidden>
-      <p class="note">AI로 그리기를 누르면 사진과 아래 지시문이 Google(Gemini)로 보내져요. 내 API 키로 한 장마다 요금이 들어요.</p>
-      <details><summary>AI에게 보내는 지시문</summary>
-        <label class="muted" for="extra">덧붙일 말 (선택)</label>
-        <textarea class="extra" id="extra" rows="2" placeholder="예: 인물 얼굴은 알아볼 수 있게"></textarea>
-        <pre id="prompt"></pre>
+      <h3 class="gm">Gemini 앱에서 그리기 · 키 없이 구독으로</h3>
+      <ol class="steps">
+        <li><b>지시문 복사</b>를 눌러요.</li>
+        <li>Gemini 앱을 열고 <b>+</b>를 눌러 같은 사진을 넣어요.</li>
+        <li>입력칸을 길게 눌러 붙여 넣고 보내요.</li>
+      </ol>
+      <div class="row"><button class="btn b" id="cpKo" type="button">지시문 복사</button><button class="btn g" id="shareKo" type="button" hidden>사진과 함께 보내기</button><a class="btn g" id="openGm" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기</a></div>
+      <label class="muted" for="extra" style="display:block;margin-top:10px">덧붙일 말 (선택)</label>
+      <textarea class="extra" id="extra" rows="2" placeholder="예: 인물 얼굴은 알아볼 수 있게"></textarea>
+      <details><summary>복사되는 지시문 보기</summary><pre id="promptKo"></pre></details>
+      <p class="note" style="margin-top:8px">마음에 덜 들면 Gemini에게 "붓 자국을 더 크게", "색을 더 진하게"처럼 이어서 말해 보세요. 고친 특징표 내용이 지시문에 그대로 들어가요.</p>
+      <details class="keybox"><summary>API 키가 있으면 · 여기서 바로 그리기</summary>
+        <p class="note">위쪽 <b>AI 설정</b>에 Gemini API 키를 넣으면 아래 단추로 이 앱에서 바로 그려요. 사진과 지시문이 Google로 가고, 키를 만든 계정에 결제가 걸려 있어야 하며 한 장마다 요금이 들어요. 교사용 Gemini 구독과는 별개예요.</p>
+        <details><summary>키 방식에서 보내는 지시문</summary><pre id="prompt"></pre></details>
       </details>
     </div>
     <button class="btn b" id="run" type="button">그림으로 바꾸기</button>
@@ -209,7 +220,7 @@ function drawCard(){
     $('mv').innerHTML=`<h3>${esc(m.name)}${ed?'<span class="edited">내가 고침</span>':''}</h3><p class="per">${esc(m.period)}</p><p class="core">${esc(m.core)}</p><dl>`+F.slice(1).map(([k,l])=>`<dt>${l}</dt><dd>${esc(m[k])}</dd>`).join('')+`</dl>
     <div class="row" style="margin-top:12px"><button class="btn g" type="button" id="eOpen" style="min-height:44px;padding:8px 14px;font-size:15px">특징 고치기</button><button class="btn g" type="button" id="eCopy" style="min-height:44px;padding:8px 14px;font-size:15px">특징표 전체 복사</button></div>`;
   }
-  $('prompt').textContent=buildPrompt();
+  $('prompt').textContent=buildPrompt();$('promptKo').textContent=buildPromptKo();
 }
 function pick(id){
   if(!MV.some(m=>m.id===id))return;
@@ -554,10 +565,29 @@ function buildPrompt(){const m=mv(cur),x=($('extra')?.value||'').trim();
   (m.loose?`Let the photo's colors and main shapes drive an abstract composition; the scene may become barely recognizable.\n`:`Keep the same scene, people, objects, layout and poses so it is clearly the same picture.\n`)+
   `Apply these features of the movement (written in Korean):\n`+F.slice(0,5).map(([k,l])=>`- ${l}: ${m[k]}`).join('\n')+
   `\nMake it look like a real painting with the medium, surface and texture of that era. Do not copy or imitate any specific existing artwork, and do not add text, a signature or a frame.`+(x?`\nAlso: ${x}`:'');}
-$('extra').addEventListener('input',()=>$('prompt').textContent=buildPrompt());
+function buildPromptKo(){const m=mv(cur),x=($('extra')?.value||'').trim();
+  return `첨부한 사진을 ${m.name}(${m.y[0]}~${m.y[1]}) 화풍의 새 그림으로 다시 그려 줘.\n`+
+  (m.loose?`사진의 색과 큰 형태를 바탕으로 추상적인 화면으로 바꿔도 돼. 원래 장면을 알아보기 어려워져도 괜찮아.\n`:`사진의 구도, 인물, 사물, 자세, 배치는 그대로 두어서 같은 장면이라는 걸 바로 알아볼 수 있게 해 줘. 인물이 있으면 얼굴 생김새도 살려 줘.\n`)+
+  `이 사조의 특징을 살려 줘:\n`+F.slice(0,5).map(([k,l])=>`- ${l}: ${m[k]}`).join('\n')+
+  `\n사진 보정처럼 보이지 않게, 그 시대의 재료와 붓 자국, 화면 질감이 느껴지는 진짜 그림처럼 그려 줘. 특정 작품을 베끼지 말고, 글자나 서명이나 액자는 넣지 마.`+(x?`\n덧붙임: ${x}`:'');}
+$('extra').addEventListener('input',()=>{$('prompt').textContent=buildPrompt();$('promptKo').textContent=buildPromptKo()});
+async function copyText(t){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
+  try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);const ok=document.execCommand('copy');ta.remove();if(ok)return true}catch(e){}
+  return false}
+function selectKo(){const d=$('promptKo').closest('details');if(d)d.open=true;const r=document.createRange();r.selectNodeContents($('promptKo'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
+$('cpKo').onclick=async()=>{const t=buildPromptKo();if(await copyText(t))say(`${mv(cur).name} 지시문을 복사했어요. Gemini 앱에 사진을 넣고 붙여 넣으면 돼요.`);else{selectKo();say('자동 복사가 막혔어요. 아래 지시문을 길게 눌러 복사해 주세요.')}};
+try{const tf=new File([new Uint8Array([1])],'t.jpg',{type:'image/jpeg'});if(navigator.canShare&&navigator.canShare({files:[tf]}))$('shareKo').hidden=false}catch(e){}
+$('shareKo').onclick=async()=>{
+  if(!srcCanvas){say('먼저 사진을 골라 주세요.');return}
+  const t=buildPromptKo();await copyText(t);
+  try{const blob=await new Promise(r=>srcCanvas.toBlob(r,'image/jpeg',.92));const f=new File([blob],'photo.jpg',{type:'image/jpeg'});
+    say('공유 창에서 Gemini를 골라 주세요. 지시문이 안 들어가 있으면 입력칸을 길게 눌러 붙여 넣으면 돼요.');
+    await navigator.share({files:[f],text:t})}
+  catch(e){if(e&&e.name==='AbortError')return;say('공유가 안 됐어요. 지시문 복사를 누른 뒤 Gemini 앱에서 사진을 직접 넣어 주세요.')}};
 function modelName(){return cfg.model==='custom'?(cfg.custom||'').trim():cfg.model}
 const COST={'gemini-3.1-flash-image':'약 100원','gemini-3.1-flash-lite-image':'약 50원','gemini-3-pro-image':'요금 높음'};
-function setRunLabel(){$('run').textContent=mode==='ai'?`AI로 ${mv(cur).name} 그리기 · 한 장 ${COST[cfg.model]||'요금 확인'}`:'그림으로 바꾸기'}
+function setRunLabel(){$('run').hidden=mode==='ai'&&!key;$('run').textContent=mode==='ai'?`AI로 ${mv(cur).name} 그리기 · 한 장 ${COST[cfg.model]||'요금 확인'}`:'그림으로 바꾸기'}
 async function runAI(){
   if(busy)return;
   if(!key){openSet();say('AI로 그리려면 Gemini API 키를 먼저 넣어 주세요.');return}
@@ -595,7 +625,7 @@ function openSet(){$('key').value=key;$('model').value=cfg.model;$('customModel'
 $('gear').onclick=openSet;
 $('model').onchange=()=>$('customWrap').hidden=$('model').value!=='custom';
 $('setForm').addEventListener('submit',e=>{if(e.submitter&&e.submitter.value!=='ok')return;key=$('key').value.trim();cfg={model:$('model').value,custom:$('customModel').value.trim()};LS.set('sajo.cfg.v1',cfg);try{key?localStorage.setItem('sajo.key',key):localStorage.removeItem('sajo.key')}catch(err){}setRunLabel();say(key?'AI 설정을 이 기기에 저장했어요.':'')});
-$('keyDel').onclick=()=>{key='';$('key').value='';try{localStorage.removeItem('sajo.key')}catch(e){}say('이 기기에서 API 키를 지웠어요.')};
+$('keyDel').onclick=()=>{key='';$('key').value='';try{localStorage.removeItem('sajo.key')}catch(e){}setRunLabel();say('이 기기에서 API 키를 지웠어요.')};
 let dl=null;try{window.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{})}catch(e){}
 function today(){const d=new Date();return`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`}
 async function saveBlob(blob,name){
