@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사조 화실</title>
+<meta name="claude:search" content="사진을 골라 서양 미술 사조(르네상스, 바로크, 인상주의, 점묘주의, 입체주의, 팝아트 등 16개)를 누르면 그 사조의 특징대로 그림으로 바꿔 주는 휴대폰 앱입니다. 기기 안에서 바로 되는 붓질 필터와, 사조 특징표로 지시문을 만들어 이미지 AI에게 다시 그리게 하는 방식이 있습니다. 원본과 결과를 밀어 보며 비교하고 저장할 수 있고, 사조별 특징표를 직접 고칠 수 있습니다. 스타일 변환, 화풍 필터, 미술사 학습 도구.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d2f9e">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f5,#101322);--card:light-dark(#ffffff,#1a1f36);--ink:light-dark(#151826,#eceef7);--mute:light-dark(#5b6075,#a6abc4);--line:light-dark(#dcdde4,#2e3452);--blue:#1d2f9e;--blue2:light-dark(#1d2f9e,#8fa2ff);--yel:#ffc21a;--red:#d7322b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Gowun Batang",serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+header{background:var(--blue);color:#fff;padding:18px 16px 16px}
+.top{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px}
+header h1{font-size:34px}
+header p{margin:4px 0 0;color:#cdd5ff;font-size:15px}
+.top .grow{flex:1}
+.gear{background:transparent;border:1.5px solid #8f9be0;color:#fff;border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#0d0f1a;border-radius:14px;overflow:hidden;position:relative;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
+.empty{color:#dfe3f5;text-align:center;padding:24px}
+.empty b{display:block;font-family:"Gowun Batang",serif;font-size:24px;margin-bottom:6px}
+.empty p{margin:0 0 16px;color:#a9b0cf}
+.btn{border:0;border-radius:12px;padding:12px 18px;min-height:48px;font-weight:600;font-size:16px}
+.btn.y{background:var(--yel);color:#1a1400}
+.btn.b{background:var(--blue);color:#fff}
+.btn.g{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.empty .btn.g{color:#fff;border-color:#59608a}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cmp{position:absolute;inset:0}
+.cmp canvas,.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cmp .orig{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.cmp .bar{position:absolute;top:0;bottom:0;left:var(--x,50%);width:3px;background:var(--yel);transform:translateX(-1px);pointer-events:none}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize}
+.tag{position:absolute;top:10px;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;pointer-events:none}
+.tag.l{left:10px}.tag.r{right:10px;background:var(--yel);color:#1a1400;font-weight:600}
+.side{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.side div{position:relative}
+.side img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.busy{position:absolute;inset:0;background:rgba(10,12,24,.72);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:17px;text-align:center;padding:20px}
+.spin{width:38px;height:38px;border:4px solid #ffffff44;border-top-color:var(--yel);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.under{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 0;align-items:center}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:8px 14px;min-height:44px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.muted{color:var(--mute);font-size:14px}
+h2{font-size:24px;margin:22px 0 10px}
+.chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px}
+.chip{flex:none;scroll-snap-align:start;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;text-align:left;min-height:52px}
+.chip b{display:block;font-size:15px}
+.chip span{font-size:12.5px;color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip[aria-pressed=true] span{color:#cdd5ff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.mv h3{margin:0;font-family:"Gowun Batang",serif;font-size:28px;line-height:1.15}
+.mv .per{color:var(--mute);font-size:14px;margin:2px 0 10px}
+.mv .core{font-size:17px;margin:0 0 12px;border-left:4px solid var(--yel);padding-left:10px}
+dl{margin:0;display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:8px 10px}
+dt{font-weight:600;color:var(--blue2)}
+dd{margin:0}
+.mv textarea,.set input,.set select,.extra{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px}
+.mv textarea{min-height:64px;resize:vertical}
+.edited{display:inline-block;margin-left:6px;font-size:12px;background:var(--yel);color:#1a1400;border-radius:6px;padding:1px 6px;vertical-align:middle;font-family:"IBM Plex Sans KR",sans-serif}
+.go{margin-top:14px;display:grid;gap:10px}
+.go .btn{width:100%}
+label.sl{display:flex;align-items:center;gap:10px;font-size:15px}
+label.sl input{flex:1;accent-color:var(--blue)}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;max-height:260px;overflow:auto}
+.note{font-size:14px;color:var(--mute);margin:0}
+.msg{margin-top:10px;padding:10px 12px;border-radius:10px;background:light-dark(#fff4d1,#3a3010);font-size:15px}
+.msg:empty{display:none}
+.tl{margin-top:8px}
+.tl .r{display:grid;grid-template-columns:7em minmax(0,1fr);gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.tl .t{position:relative;height:14px;background:light-dark(#ecedf2,#232945);border-radius:4px}
+.tl .t i{position:absolute;top:0;bottom:0;background:var(--blue2);border-radius:4px;opacity:.55}
+.tl .r.on .t i{opacity:1;background:var(--yel)}
+.tl .r button{border:0;background:none;padding:0;text-align:left;color:inherit;font-size:13px}
+.tl .ax{display:flex;justify-content:space-between;margin-left:calc(7em + 8px);font-size:12px;color:var(--mute)}
+dialog{border:0;border-radius:16px;padding:0;max-width:520px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(5,8,20,.6)}
+.set{padding:18px;display:grid;gap:12px}
+.set h2{margin:0}
+.set label{display:grid;gap:4px;font-weight:600;font-size:15px}
+footer{max-width:1100px;margin:10px auto 30px;padding:0 16px;color:var(--mute);font-size:13px}
+a{color:var(--blue2)}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="grow"><h1>사조 화실</h1><p>사진 한 장을 서양 미술 사조의 그림으로</p></div><button class="gear" id="gear" type="button">AI 설정</button></div></header>
+<main>
+<div class="grid">
+<section>
+  <div class="stage" id="stage">
+    <div class="empty" id="empty"><b>사진을 골라 주세요</b><p>사조를 누르면 그 사조의 붓질과 색으로 다시 그려요</p>
+      <div class="row" style="justify-content:center"><label class="btn y" for="file">사진 고르기</label><button class="btn g" id="sample" type="button">예시 사진</button></div></div>
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
+  <div class="under">
+    <div class="seg" role="group" aria-label="보기 방식"><button type="button" id="vSlide" aria-pressed="true">밀어 보기</button><button type="button" id="vSide" aria-pressed="false">나란히</button></div>
+    <div class="row"><label class="btn g" for="file" style="min-height:44px;padding:9px 14px;font-size:15px">다른 사진</label><button class="btn g" id="save" type="button" style="min-height:44px;padding:9px 14px;font-size:15px" disabled>그림 저장</button><button class="btn g" id="save2" type="button" style="min-height:44px;padding:9px 14px;font-size:15px" disabled>나란히 한 장 저장</button></div>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+  <h2>사조 연표</h2>
+  <div class="tl" id="tl"></div>
+</section>
+<section>
+  <h2 style="margin-top:0">사조 고르기</h2>
+  <div class="chips" id="chips"></div>
+  <div class="card mv" id="mv"></div>
+  <div class="card go">
+    <div class="seg" role="group" aria-label="바꾸는 방식" style="width:100%"><button type="button" id="mLocal" aria-pressed="true" style="flex:1">기기에서 바로 · 무료</button><button type="button" id="mAI" aria-pressed="false" style="flex:1">AI로 다시 그리기</button></div>
+    <div id="localBox">
+      <label class="sl">붓 크기 <input type="range" id="brush" min="0.6" max="1.8" step="0.1" value="1"></label>
+      <p class="note">사진이 밖으로 나가지 않아요. 같은 사조를 다시 누르면 붓질이 조금씩 달라져요.</p>
+    </div>
+    <div id="aiBox" hidden>
+      <p class="note">AI로 그리기를 누르면 사진과 아래 지시문이 Google(Gemini)로 보내져요. 내 API 키로 한 장마다 요금이 들어요.</p>
+      <details><summary>AI에게 보내는 지시문</summary>
+        <label class="muted" for="extra">덧붙일 말 (선택)</label>
+        <textarea class="extra" id="extra" rows="2" placeholder="예: 인물 얼굴은 알아볼 수 있게"></textarea>
+        <pre id="prompt"></pre>
+      </details>
+    </div>
+    <button class="btn b" id="run" type="button">그림으로 바꾸기</button>
+  </div>
+</section>
+</div>
+</main>
+<footer>특정 작품을 베끼지 않고 사조의 표현 특징으로만 그립니다. 고친 특징표와 AI 키는 이 기기에만 남아요.</footer>
+
+<dialog id="dlg"><form class="set" method="dialog" id="setForm">
+  <h2>AI 설정</h2>
+  <p class="note">Gemini API 키가 있어야 AI로 그리기가 돼요. 이미지 생성은 무료 등급에서 안 되고, 키를 만든 Google 계정에 결제가 설정돼 있어야 해요. 키는 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>에서 만들 수 있어요.</p>
+  <label>API 키<input type="password" id="key" autocomplete="off" placeholder="AIza로 시작하는 키"></label>
+  <label>모델<select id="model">
+    <option value="gemini-3.1-flash-image">Nano Banana 2 · 한 장 약 100원 (기본)</option>
+    <option value="gemini-3.1-flash-lite-image">Nano Banana 2 Lite · 한 장 약 50원</option>
+    <option value="gemini-3-pro-image">Nano Banana Pro · 가장 정교, 더 비쌈</option>
+    <option value="custom">직접 입력</option>
+  </select></label>
+  <label id="customWrap" hidden>모델 이름<input type="text" id="customModel" autocomplete="off" placeholder="예: gemini-2.5-flash-image"></label>
+  <p class="note">요금은 2026년 12월 Google 가격표 기준 대략값이에요(1K 크기 한 장).</p>
+  <div class="row"><button class="btn b" value="ok" id="setOk">저장</button><button class="btn g" type="button" id="keyDel">키 지우기</button><button class="btn g" value="cancel" formnovalidate>닫기</button></div>
+</form></dialog>
+
+<script>
+{
+const MV=[
+{id:'ren',name:'르네상스',en:'Italian High Renaissance oil painting',y:[1400,1600],period:'15~16세기 · 이탈리아에서 시작',core:'인간과 자연을 이성의 눈으로, 균형과 조화 속에 재현한다.',color:'차분하고 따뜻한 흙빛·살빛, 깊은 청색과 붉은 옷감, 조화로운 중간 채도',brush:'붓자국이 보이지 않게 얇은 층을 쌓음(글레이즈), 스푸마토로 윤곽을 안개처럼 흐림',light:'한쪽에서 오는 고르고 부드러운 빛, 명암으로 입체감을 냄',comp:'선원근법과 소실점, 피라미드형의 안정된 구도, 좌우 균형',artists:'레오나르도 다빈치, 라파엘로, 미켈란젤로, 보티첼리'},
+{id:'bar',name:'바로크',en:'17th-century Baroque oil painting',y:[1600,1730],period:'17세기 ~ 18세기 초',core:'극적인 순간과 격한 감정, 움직임을 붙잡는다.',color:'깊은 어둠 속에 금빛·붉은빛이 타오르는 강한 대비, 짙고 풍부한 색',brush:'매끈한 사실 묘사부터 활달하고 두터운 붓질까지, 질감이 풍부함',light:'테네브리즘: 어둠 속에서 한 줄기 강한 빛이 인물을 비춤, 극단적 명암',comp:'대각선과 소용돌이, 화면 밖으로 뻗는 동세, 깊은 공간',artists:'카라바조, 렘브란트, 루벤스, 벨라스케스, 페르메이르'},
+{id:'roc',name:'로코코',en:'18th-century French Rococo painting',y:[1720,1780],period:'18세기 초~중반 · 프랑스',core:'귀족의 우아한 여가와 사랑을 가볍고 달콤하게 그린다.',color:'분홍, 하늘색, 연두, 상아색 같은 밝은 파스텔',brush:'가볍고 깃털 같은 붓터치, 섬세하고 부드러운 표면',light:'밝고 따뜻하게 은은히 퍼지는 빛, 강한 그림자가 없음',comp:'곡선과 S자, 비대칭, 정원과 숲을 배경으로 한 장식적 구성',artists:'와토, 부셰, 프라고나르'},
+{id:'neo',name:'신고전주의',en:'Neoclassical oil painting',y:[1760,1830],period:'18세기 후반 ~ 19세기 초',core:'고대 그리스·로마의 이상미, 이성과 도덕과 절제를 앞세운다.',color:'절제된 맑고 차가운 톤, 붉은 망토 같은 분명한 원색 하나',brush:'붓자국 없이 매끈하게 다듬은 표면, 색보다 선(소묘)을 중시',light:'고르고 명료한 빛, 대리석 조각 같은 입체감',comp:'수평·수직의 엄격한 질서, 무대처럼 얕은 공간, 대칭',artists:'자크루이 다비드, 앵그르'},
+{id:'rom',name:'낭만주의',en:'Romantic era oil painting',y:[1790,1850],period:'18세기 말 ~ 19세기 전반',core:'이성보다 감정과 상상, 거대한 자연 앞의 숭고함과 격정.',color:'뜨겁고 풍부한 붉음과 황금빛, 폭풍처럼 어두운 하늘과의 대비',brush:'자유롭고 역동적인 붓질, 선보다 색이 앞섬',light:'노을·폭풍·안개의 극적인 빛, 숭고한 분위기',comp:'대각선의 동세, 거대한 자연 앞의 작은 인간, 격렬한 움직임',artists:'들라크루아, 제리코, 터너, 프리드리히, 고야'},
+{id:'rea',name:'사실주의',en:'19th-century Realist oil painting',y:[1840,1880],period:'19세기 중반 · 프랑스',core:'지금 여기의 평범한 사람과 노동을 미화 없이 그린다.',color:'흙빛·갈색·회색 위주의 수수하고 어두운 색',brush:'꾸밈없는 묵직한 붓질, 팔레트 나이프로 두텁게 바르기도 함',light:'자연스러운 일상의 빛, 극적으로 꾸미지 않음',comp:'영웅 없는 수평적 구도, 일상의 장면을 역사화처럼 크게',artists:'쿠르베, 밀레, 도미에'},
+{id:'imp',name:'인상주의',en:'French Impressionist painting, en plein air',y:[1863,1890],period:'1860~1880년대 · 파리',core:'순간의 빛과 공기, 변하는 인상을 야외에서 빠르게 붙잡는다.',color:'밝고 맑은 색을 섞지 않고 나란히, 그림자도 검정 대신 파랑·보라',brush:'짧고 끊긴 붓터치, 빠르고 거친 표면, 윤곽선이 없음',light:'햇빛과 반사광, 물과 공기에 흩어지는 빛',comp:'일상의 한 순간을 잘라 낸 듯한 구도(사진과 우키요에의 영향)',artists:'모네, 르누아르, 드가, 피사로, 모리조'},
+{id:'poi',name:'점묘주의',en:'Neo-Impressionist pointillist painting made entirely of small dots of pure color',y:[1884,1905],period:'1880년대 중반 ~ · 신인상주의',core:'색채 과학(광학적 혼합)으로 인상주의를 체계화한다.',color:'순색의 작은 점을 나란히 찍어 눈에서 섞이게, 보색 대비',brush:'일정한 크기의 점(점묘), 계산된 규칙성',light:'화면 전체가 반짝이며 진동하는 밝은 빛',comp:'정적이고 질서 있는 구도, 기하학적 배치',artists:'쇠라, 시냐크'},
+{id:'pos',name:'후기인상주의',en:'Post-Impressionist oil painting',y:[1885,1910],period:'1880~1900년대',core:'눈에 보이는 인상을 넘어 구조와 감정과 상징을 그린다.',color:'강렬하고 상징적인 색, 평평한 색면, 보색 대비',brush:'소용돌이치는 두터운 붓질, 짧고 평행한 붓질로 쌓은 면',light:'사실적인 빛보다 색 자체가 내는 밝음',comp:'단순화한 형태와 기하학적 구조, 굵은 윤곽선',artists:'고흐, 세잔, 고갱, 툴루즈로트레크'},
+{id:'fau',name:'야수파',en:'Fauvist painting',y:[1905,1910],period:'1905~1908년 무렵 · 프랑스',core:'색을 대상에서 해방해, 색으로 감정을 바로 터뜨린다.',color:'자연과 상관없는 강렬한 순색(초록 얼굴, 붉은 나무), 튜브에서 짠 그대로',brush:'거칠고 큰 붓질, 평평한 색면',light:'그림자 대신 색끼리의 대비로 밝음을 냄',comp:'단순화한 형태, 약해진 원근, 장식적인 평면',artists:'마티스, 드랭, 블라맹크'},
+{id:'exp',name:'표현주의',en:'German Expressionist painting',y:[1905,1925],period:'1905~1920년대 · 독일 중심',core:'내면의 불안과 감정을 일그러진 형태로 밖으로 밀어낸다.',color:'거슬리고 부자연스러운 색, 날카로운 대비(독한 초록·주황·핏빛 빨강)',brush:'거칠고 각진 붓질, 목판화 같은 굵은 검은 윤곽',light:'불안하고 인공적인 빛, 짙은 그림자',comp:'기울고 일그러진 공간, 길게 늘인 인물, 날카로운 각',artists:'뭉크, 키르히너, 놀데, 실레'},
+{id:'cub',name:'입체주의',en:'Analytic Cubist painting',y:[1907,1922],period:'1907~1914년 무렵 · 파리',core:'하나의 시점을 버리고, 여러 시점에서 본 대상을 한 화면에 모은다.',color:'분석적 입체주의는 갈색·회색·황토의 단색조, 종합적 입체주의는 밝은 색면과 콜라주',brush:'작은 평면 조각들, 짧은 붓질로 면을 나눔',light:'일관된 광원 없이 면마다 다른 명암',comp:'기하학적 면으로 쪼개고 다시 짜 맞춘 얕은 공간',artists:'피카소, 브라크, 후안 그리스'},
+{id:'fut',name:'미래주의',en:'Italian Futurist painting',y:[1909,1918],period:'1909~1916년 무렵 · 이탈리아',core:'속도·기계·도시의 역동성을 찬미한다.',color:'강렬하고 금속성 있는 색, 빛나는 대비',brush:'반복되는 선, 잔상처럼 겹친 형태',light:'전깃불, 빛의 파편, 방사선처럼 퍼지는 빛',comp:'연속 동작을 한 화면에 겹침, 힘의 선, 대각선과 방사형',artists:'보초니, 발라, 세베리니, 카라'},
+{id:'sur',name:'초현실주의',en:'Surrealist oil painting',y:[1924,1950],period:'1920~1940년대',core:'꿈과 무의식, 이성으로 설명되지 않는 이미지를 그린다.',color:'맑고 차가운 하늘빛과 황혼의 색, 사실적이지만 낯선 색',brush:'사진처럼 정밀하고 매끈한 묘사, 또는 자동기술',light:'긴 그림자, 시간을 알 수 없는 기묘한 빛',comp:'낯선 사물의 조합, 텅 빈 넓은 공간, 녹아내리고 변형된 형태',artists:'달리, 마그리트, 에른스트, 미로'},
+{id:'abs',name:'추상표현주의',en:'Abstract Expressionist painting',y:[1943,1965],period:'1940~1950년대 · 뉴욕',core:'대상을 버리고 행위와 색면 자체로 감정을 드러낸다.',color:'강렬한 원색, 또는 넓게 번지는 깊은 색면',brush:'물감을 뿌리고 흘리는 액션 페인팅, 커다란 몸짓의 붓질',light:'색면이 스스로 빛나는 듯한 밝음',comp:'중심 없는 전면 회화(올오버), 거대한 화면',artists:'폴록, 데 쿠닝, 로스코, 클라인',loose:true},
+{id:'pop',name:'팝아트',en:'1960s Pop Art print',y:[1955,1970],period:'1950년대 후반 ~ 1960년대 · 영국·미국',core:'광고·만화·대중문화의 이미지를 그대로 미술로 끌어온다.',color:'원색과 형광색, 평평한 인쇄 색',brush:'붓자국 없는 인쇄 같은 표면, 망점(벤데이 점), 실크스크린',light:'그림자 없는 평면, 굵은 검은 윤곽',comp:'반복, 클로즈업, 상품이나 스타처럼 가운데 크게',artists:'워홀, 리히텐슈타인, 해밀턴'}
+];
+const F=[['core','핵심'],['color','색채'],['brush','붓질'],['light','빛'],['comp','구도'],['artists','화가']];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let edits=LS.get('sajo.edits.v1',{});
+let cfg=LS.get('sajo.cfg.v1',{model:'gemini-3.1-flash-image',custom:''});
+let key='';try{key=localStorage.getItem('sajo.key')||''}catch(e){}
+let cur=LS.get('sajo.cur','imp'),mode='local',view='slide',editing=false;
+let srcImg=null,srcCanvas=null,resultURL='',resultName='',origURL='',seed=1,busy=false,lastRunId=null;
+const mv=id=>{const m=MV.find(x=>x.id===id)||MV[0];return Object.assign({},m,edits[m.id]||{})};
+
+/* ---------- 사조 칩과 특징 카드 ---------- */
+function drawChips(){
+  $('chips').innerHTML=MV.map(m=>`<button class="chip" type="button" data-id="${m.id}" aria-pressed="${m.id===cur}"><b>${esc(m.name)}</b><span>${m.y[0]}~${m.y[1]}</span></button>`).join('');
+}
+function drawTL(){
+  const a=1400,b=1980,p=y=>((y-a)/(b-a)*100).toFixed(2);
+  $('tl').innerHTML=MV.map(m=>`<div class="r${m.id===cur?' on':''}"><button type="button" data-id="${m.id}">${esc(m.name)}</button><div class="t"><i style="left:${p(m.y[0])}%;width:${(p(m.y[1])-p(m.y[0])).toFixed(2)}%"></i></div></div>`).join('')+`<div class="ax"><span>1400</span><span>1600</span><span>1800</span><span>1980</span></div>`;
+}
+function drawCard(){
+  const m=mv(cur),ed=!!edits[cur];
+  if(editing){
+    $('mv').innerHTML=`<h3>${esc(m.name)} 특징 고치기</h3><p class="per">${esc(m.period)}</p>`+F.map(([k,l])=>`<label class="muted" for="e_${k}">${l}</label><textarea id="e_${k}">${esc(m[k])}</textarea>`).join('')+
+    `<div class="row" style="margin-top:10px"><button class="btn b" type="button" id="eSave">저장</button><button class="btn g" type="button" id="eCancel">취소</button><button class="btn g" type="button" id="eReset">기본값으로</button></div>`;
+  }else{
+    $('mv').innerHTML=`<h3>${esc(m.name)}${ed?'<span class="edited">내가 고침</span>':''}</h3><p class="per">${esc(m.period)}</p><p class="core">${esc(m.core)}</p><dl>`+F.slice(1).map(([k,l])=>`<dt>${l}</dt><dd>${esc(m[k])}</dd>`).join('')+`</dl>
+    <div class="row" style="margin-top:12px"><button class="btn g" type="button" id="eOpen" style="min-height:44px;padding:8px 14px;font-size:15px">특징 고치기</button><button class="btn g" type="button" id="eCopy" style="min-height:44px;padding:8px 14px;font-size:15px">특징표 전체 복사</button></div>`;
+  }
+  $('prompt').textContent=buildPrompt();
+}
+function pick(id){
+  if(!MV.some(m=>m.id===id))return;
+  const same=id===cur;cur=id;LS.set('sajo.cur',cur);editing=false;
+  drawChips();drawTL();drawCard();
+  document.querySelector(`.chip[data-id="${id}"]`)?.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(srcCanvas&&mode==='local'){if(same)seed++;run()}
+  setRunLabel();
+}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)pick(b.dataset.id)});
+$('tl').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)pick(b.dataset.id)});
+$('mv').addEventListener('click',e=>{
+  const t=e.target.id;
+  if(t==='eOpen'){editing=true;drawCard();$('e_core')?.focus()}
+  else if(t==='eCancel'){editing=false;drawCard()}
+  else if(t==='eSave'){const o={};const base=MV.find(x=>x.id===cur);F.forEach(([k])=>{const v=$('e_'+k).value.trim();if(v&&v!==base[k])o[k]=v});if(Object.keys(o).length)edits[cur]=o;else delete edits[cur];LS.set('sajo.edits.v1',edits);editing=false;drawCard();say('특징표를 이 기기에 저장했어요. AI 지시문에도 바로 들어가요.')}
+  else if(t==='eReset'){delete edits[cur];LS.set('sajo.edits.v1',edits);editing=false;drawCard();say('이 사조를 처음 특징표로 되돌렸어요.')}
+  else if(t==='eCopy'){const txt=MV.map(x=>{const m=mv(x.id);return `■ ${m.name} (${m.period})\n`+F.map(([k,l])=>`- ${l}: ${m[k]}`).join('\n')}).join('\n\n');
+    navigator.clipboard?.writeText(txt).then(()=>say('특징표 16개를 복사했어요.'),()=>say('복사가 막혀 있어요. 길게 눌러 직접 복사해 주세요.'))}
+});
+
+/* ---------- 메시지와 보기 ---------- */
+function say(t){$('msg').textContent=t||''}
+function setBusy(t){let b=$('busy');if(!t){b&&b.remove();return}if(!b){b=document.createElement('div');b.id='busy';b.className='busy';$('stage').appendChild(b)}b.innerHTML='<div class="spin"></div><div></div>';b.lastChild.textContent=t}
+function show(){
+  const st=$('stage');[...st.querySelectorAll('.cmp,.side')].forEach(n=>n.remove());
+  $('save').disabled=$('save2').disabled=!resultURL;
+  if(!origURL)return;$('empty').hidden=true;
+  const name=mv(cur).name, rn=resultURL?resultName:'';
+  if(view==='side'&&resultURL){
+    const d=document.createElement('div');d.className='side';
+    d.innerHTML=`<div><img alt="원본 사진"><span class="tag l">원본</span></div><div><img alt="바뀐 그림"><span class="tag r"></span></div>`;
+    d.querySelectorAll('img')[0].src=origURL;d.querySelectorAll('img')[1].src=resultURL;d.querySelector('.tag.r').textContent=rn;st.prepend(d);return;
+  }
+  const c=document.createElement('div');c.className='cmp';
+  c.innerHTML=`<img class="res" alt="바뀐 그림"><img class="orig" alt="원본 사진"><div class="bar"></div><span class="tag l">원본</span><span class="tag r"></span><input type="range" min="0" max="100" value="50" aria-label="원본과 그림 경계">`;
+  c.querySelector('.res').src=resultURL||origURL;c.querySelector('.orig').src=origURL;
+  c.querySelector('.tag.r').textContent=rn||'사조를 눌러 보세요';
+  if(!resultURL){c.querySelector('.orig').remove();c.querySelector('.bar').remove();c.querySelector('input').remove();c.querySelector('.tag.l').remove()}
+  const inp=c.querySelector('input');inp&&inp.addEventListener('input',()=>c.style.setProperty('--x',inp.value+'%'));
+  st.prepend(c);
+  $('save').disabled=$('save2').disabled=!resultURL;
+}
+$('vSlide').onclick=()=>{view='slide';$('vSlide').setAttribute('aria-pressed','true');$('vSide').setAttribute('aria-pressed','false');show()};
+$('vSide').onclick=()=>{view='side';$('vSide').setAttribute('aria-pressed','true');$('vSlide').setAttribute('aria-pressed','false');show()};
+
+/* ---------- 사진 불러오기 ---------- */
+const MAXP=1100;
+function loadImage(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
+async function useImage(img){
+  srcImg=img;const s=Math.min(1,MAXP/Math.max(img.naturalWidth,img.naturalHeight));
+  const w=Math.round(img.naturalWidth*s),h=Math.round(img.naturalHeight*s);
+  srcCanvas=document.createElement('canvas');srcCanvas.width=w;srcCanvas.height=h;srcCanvas.getContext('2d').drawImage(img,0,0,w,h);
+  origURL=srcCanvas.toDataURL('image/jpeg',.92);resultURL='';say('');
+  $('stage').style.aspectRatio=w+'/'+h;
+  show();if(mode==='local')run();
+}
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const u=URL.createObjectURL(f);const i=await loadImage(u);await useImage(i);URL.revokeObjectURL(u)}catch(err){say('이 사진은 열 수 없어요. JPG나 PNG 사진으로 해 주세요.')}
+  e.target.value='';
+});
+$('sample').onclick=async()=>{const i=await loadImage(sampleScene());useImage(i)};
+function sampleScene(){
+  const c=document.createElement('canvas'),w=1000,h=750;c.width=w;c.height=h;const x=c.getContext('2d');
+  let g=x.createLinearGradient(0,0,0,h*.62);g.addColorStop(0,'#4f8fd6');g.addColorStop(1,'#f3c98b');x.fillStyle=g;x.fillRect(0,0,w,h);
+  x.fillStyle='#fff2c4';x.beginPath();x.arc(720,250,58,0,7);x.fill();
+  x.fillStyle='#ffffffcc';[[180,140,90],[260,120,70],[560,110,80]].forEach(([a,b,r])=>{x.beginPath();x.ellipse(a,b,r,r*.42,0,0,7);x.fill()});
+  x.fillStyle='#5e7d4f';x.beginPath();x.moveTo(0,470);x.quadraticCurveTo(250,360,520,450);x.quadraticCurveTo(780,520,1000,420);x.lineTo(1000,750);x.lineTo(0,750);x.fill();
+  x.fillStyle='#3f6b3a';x.beginPath();x.moveTo(0,560);x.quadraticCurveTo(400,480,1000,580);x.lineTo(1000,750);x.lineTo(0,750);x.fill();
+  g=x.createLinearGradient(0,600,0,750);g.addColorStop(0,'#3a7fb8');g.addColorStop(1,'#1d4c78');x.fillStyle=g;x.beginPath();x.moveTo(0,650);x.quadraticCurveTo(500,600,1000,660);x.lineTo(1000,750);x.lineTo(0,750);x.fill();
+  x.fillStyle='#e8dcc6';x.fillRect(300,430,150,110);x.fillStyle='#a8452f';x.beginPath();x.moveTo(285,432);x.lineTo(375,370);x.lineTo(465,432);x.fill();
+  x.fillStyle='#4a3a2c';x.fillRect(360,480,30,60);x.fillStyle='#86b5d9';x.fillRect(318,455,30,26);x.fillRect(405,455,30,26);
+  x.fillStyle='#5a3d26';x.fillRect(640,400,22,150);x.fillStyle='#2f5a2c';x.beginPath();x.arc(651,380,70,0,7);x.fill();x.fillStyle='#447a3a';x.beginPath();x.arc(620,360,45,0,7);x.arc(685,350,45,0,7);x.fill();
+  x.fillStyle='#c23b30';x.beginPath();x.arc(560,560,16,0,7);x.fill();x.fillStyle='#e8c39a';x.beginPath();x.arc(560,536,11,0,7);x.fill();
+  return c.toDataURL('image/jpeg',.95);
+}
+
+/* ---------- 그림 도구 ---------- */
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function rgb2hsl(r,g,b){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2;let h=0,s=0;if(M!==m){const d=M-m;s=l>.5?d/(2-M-m):d/(M+m);h=M===r?(g-b)/d+(g<b?6:0):M===g?(b-r)/d+2:(r-g)/d+4;h/=6}return[h,s,l]}
+function hsl2rgb(h,s,l){h=((h%1)+1)%1;if(s<=0){const v=l*255;return[v,v,v]}const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t=((t%1)+1)%1;return t<1/6?p+(q-p)*6*t:t<1/2?q:t<2/3?p+(q-p)*(2/3-t)*6:p};return[f(h+1/3)*255,f(h)*255,f(h-1/3)*255]}
+const cl=v=>v<0?0:v>255?255:v;
+const hmix=(h,t,a)=>h+((((t-h)%1)+1.5)%1-.5)*a; // 색상환에서 h를 t 쪽으로 a만큼
+function blur(src,w,h,r){ // 상자 흐림 두 번
+  r=Math.max(1,Math.round(r));let a=new Float32Array(src.length),b=new Float32Array(src.length);for(let i=0;i<src.length;i++)a[i]=src[i];
+  for(let pass=0;pass<2;pass++){
+    for(let y=0;y<h;y++){for(let c=0;c<3;c++){let s=0;for(let k=-r;k<=r;k++){const xx=Math.min(w-1,Math.max(0,k));s+=a[(y*w+xx)*4+c]}for(let x=0;x<w;x++){b[(y*w+x)*4+c]=s/(2*r+1);const x1=Math.min(w-1,x+r+1),x0=Math.max(0,x-r);s+=a[(y*w+x1)*4+c]-a[(y*w+x0)*4+c]}}}
+    for(let x=0;x<w;x++){for(let c=0;c<3;c++){let s=0;for(let k=-r;k<=r;k++){const yy=Math.min(h-1,Math.max(0,k));s+=b[(yy*w+x)*4+c]}for(let y=0;y<h;y++){a[(y*w+x)*4+c]=s/(2*r+1);const y1=Math.min(h-1,y+r+1),y0=Math.max(0,y-r);s+=b[(y1*w+x)*4+c]-b[(y0*w+x)*4+c]}}}
+  }
+  const o=new Uint8ClampedArray(src.length);for(let i=0;i<src.length;i++)o[i]=(i&3)===3?255:a[i];return o;
+}
+function grads(d,w,h){ // 소벨 기울기
+  const L=new Float32Array(w*h);for(let i=0;i<w*h;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  const gx=new Float32Array(w*h),gy=new Float32Array(w*h),mg=new Float32Array(w*h);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;
+    const a=L[i-w-1],b=L[i-w],c=L[i-w+1],dd=L[i-1],f=L[i+1],g=L[i+w-1],hh=L[i+w],k=L[i+w+1];
+    gx[i]=(c+2*f+k)-(a+2*dd+g);gy[i]=(g+2*hh+k)-(a+2*b+c);mg[i]=Math.hypot(gx[i],gy[i])}
+  return{L,gx,gy,mg};
+}
+function mapPix(img,fn){const d=img.data;for(let i=0;i<d.length;i+=4){const o=fn(d[i],d[i+1],d[i+2],i>>2);d[i]=o[0];d[i+1]=o[1];d[i+2]=o[2]}return img}
+function curve(v,k){const x=v/255;return 255/(1+Math.exp(-k*(x-.5)))*(1+2*Math.exp(-k/2))-255*Math.exp(-k/2)} // S자 대비
+function strokes(ctx,B,G,w,h,o,R){
+  const sz=o.size,step=Math.max(1.4,sz*(o.gap||1)),pts=[];
+  for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step)pts.push([x+(R()-.5)*step,y+(R()-.5)*step]);
+  for(let i=pts.length-1;i>0;i--){const j=(R()*(i+1))|0;[pts[i],pts[j]]=[pts[j],pts[i]]}
+  ctx.lineCap=o.cap||'round';
+  for(const[px,py]of pts){
+    const x=Math.min(w-1,Math.max(0,px|0)),y=Math.min(h-1,Math.max(0,py|0)),i=y*w+x;
+    if(o.edgeOnly&&G.mg[i]<o.edgeOnly)continue;
+    let r=B[i*4],g=B[i*4+1],b=B[i*4+2];
+    if(o.col){[r,g,b]=o.col(r,g,b,x,y,R)}
+    const j=o.jit||0;r=cl(r+(R()-.5)*j);g=cl(g+(R()-.5)*j);b=cl(b+(R()-.5)*j);
+    let ang;const m=G.mg[i];
+    if(o.angle==='random')ang=R()*Math.PI;
+    else if(typeof o.angle==='function')ang=o.angle(x,y,R);
+    else if(typeof o.angle==='number')ang=o.angle+(R()-.5)*(o.spread||.3);
+    else ang=(m>(o.flat||18)?Math.atan2(G.gy[i],G.gx[i])+Math.PI/2:(o.flatAngle!=null?o.flatAngle(x,y):R()*Math.PI))+(R()-.5)*(o.spread||.35);
+    const len=o.len*(.6+R()*.8),dx=Math.cos(ang)*len/2,dy=Math.sin(ang)*len/2;
+    ctx.strokeStyle=`rgba(${r|0},${g|0},${b|0},${o.alpha||1})`;ctx.fillStyle=ctx.strokeStyle;
+    if(o.shape==='dot'){ctx.beginPath();ctx.arc(px,py,sz/2*(.8+R()*.4),0,6.283);ctx.fill();continue}
+    ctx.lineWidth=sz*(.7+R()*.6);ctx.beginPath();ctx.moveTo(px-dx,py-dy);
+    if(o.curve){const cx=px+(R()-.5)*len*.6,cy=py+(R()-.5)*len*.6;ctx.quadraticCurveTo(cx,cy,px+dx,py+dy)}else ctx.lineTo(px+dx,py+dy);
+    ctx.stroke();
+  }
+}
+let texCache=null;
+function canvasTex(ctx,w,h,amt,R){
+  if(!texCache){const t=document.createElement('canvas');t.width=t.height=128;const x=t.getContext('2d'),im=x.createImageData(128,128),r=rng(7);
+    for(let y=0;y<128;y++)for(let xx=0;xx<128;xx++){const i=(y*128+xx)*4,v=200+((xx%4<2)^(y%4<2)?18:0)+r()*37;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}
+    x.putImageData(im,0,0);texCache=t}
+  ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=amt;ctx.fillStyle=ctx.createPattern(texCache,'repeat');ctx.fillRect(0,0,w,h);ctx.restore();
+}
+function vignette(ctx,w,h,amt,col,cx,cy,inner){
+  const g=ctx.createRadialGradient(cx??w/2,cy??h/2,Math.min(w,h)*(inner??.25),cx??w/2,cy??h/2,Math.hypot(w,h)*.62);
+  g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,col||`rgba(0,0,0,${amt})`);ctx.save();ctx.globalAlpha=col?amt:1;ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.restore();
+}
+function brightSpot(d,w,h){let sx=0,sy=0,s=0;for(let y=0;y<h;y+=4)for(let x=0;x<w;x+=4){const i=(y*w+x)*4,l=(d[i]+d[i+1]+d[i+2])/765,q=l*l*l*l;sx+=x*q;sy+=y*q;s+=q}return s?[sx/s,sy/s]:[w/2,h/3]}
+function nearest(pal,r,g,b){let best=pal[0],bd=1e9;for(const p of pal){const d=(p[0]-r)**2*.3+(p[1]-g)**2*.59+(p[2]-b)**2*.11;if(d<bd){bd=d;best=p}}return best}
+const hex=s=>[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)];
+function edgesInk(ctx,G,w,h,th,col,wd){const im=ctx.getImageData(0,0,w,h),d=im.data,[cr,cg,cb]=col;
+  for(let i=0;i<w*h;i++){const m=G.mg[i];if(m>th){const a=Math.min(1,(m-th)/(th*wd));d[i*4]=d[i*4]*(1-a)+cr*a;d[i*4+1]=d[i*4+1]*(1-a)+cg*a;d[i*4+2]=d[i*4+2]*(1-a)+cb*a}}ctx.putImageData(im,0,0)}
+function warp(img,w,h,fn){const s=img.data,o=new ImageData(w,h),d=o.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const[u,v]=fn(x,y);const xx=Math.min(w-1,Math.max(0,u|0)),yy=Math.min(h-1,Math.max(0,v|0)),j=(yy*w+xx)*4,i=(y*w+x)*4;d[i]=s[j];d[i+1]=s[j+1];d[i+2]=s[j+2];d[i+3]=255}return o}
+
+/* ---------- 사조별 필터 ---------- */
+function kuwa(s,w,h,r){ // 쿠와하라: 사진의 잔결을 지우고 물감 덩어리로 뭉침
+  r=Math.max(1,Math.round(r));const W=w+1,N=W*(h+1);
+  const IR=new Float32Array(N),IG=new Float32Array(N),IB=new Float32Array(N),IL=new Float64Array(N),IQ=new Float64Array(N);
+  for(let y=0;y<h;y++){let sr=0,sg=0,sb=0,sl=0,sq=0;for(let x=0;x<w;x++){const i=(y*w+x)*4,l=.299*s[i]+.587*s[i+1]+.114*s[i+2];sr+=s[i];sg+=s[i+1];sb+=s[i+2];sl+=l;sq+=l*l;const j=(y+1)*W+x+1,u=y*W+x+1;IR[j]=IR[u]+sr;IG[j]=IG[u]+sg;IB[j]=IB[u]+sb;IL[j]=IL[u]+sl;IQ[j]=IQ[u]+sq}}
+  const o=new Uint8ClampedArray(s.length);
+  const bx=(A,x0,y0,x1,y1)=>A[(y1+1)*W+x1+1]-A[y0*W+x1+1]-A[(y1+1)*W+x0]+A[y0*W+x0];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let bv=1e18,q0=0,X0=0,Y0=0,X1=0,Y1=0,n0=1;
+    for(let q=0;q<4;q++){const x0=q&1?x:Math.max(0,x-r),x1=q&1?Math.min(w-1,x+r):x,y0=q&2?y:Math.max(0,y-r),y1=q&2?Math.min(h-1,y+r):y,n=(x1-x0+1)*(y1-y0+1),m=bx(IL,x0,y0,x1,y1)/n,v=bx(IQ,x0,y0,x1,y1)/n-m*m;if(v<bv){bv=v;X0=x0;Y0=y0;X1=x1;Y1=y1;n0=n}}
+    const i=(y*w+x)*4;o[i]=bx(IR,X0,Y0,X1,Y1)/n0;o[i+1]=bx(IG,X0,Y0,X1,Y1)/n0;o[i+2]=bx(IB,X0,Y0,X1,Y1)/n0;o[i+3]=255}
+  return o;
+}
+function tone(src,w,h,fn){return mapPix(new ImageData(new Uint8ClampedArray(src),w,h),fn).data}
+function putA(c,data,w,h,a){const t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data),w,h),0,0);c.save();c.globalAlpha=a;c.drawImage(t,0,0);c.restore()}
+function shuf(a,R){for(let i=a.length-1;i>0;i--){const j=(R()*(i+1))|0;const t=a[i];a[i]=a[j];a[j]=t}return a}
+function drawPath(c,p){c.beginPath();c.moveTo(p[0][0],p[0][1]);if(p.length===1)c.lineTo(p[0][0]+.1,p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.stroke()}
+function paint(c,ref,w,h,R,o){ // 굵은 붓에서 가는 붓으로 층층이, 모양을 따라 휘는 붓질
+  for(const L of o.layers){const r=Math.max(1.2,L.r),B=blur(ref,w,h,Math.max(1,r*.5)),G=grads(B,w,h),cur=c.getImageData(0,0,w,h).data,step=Math.max(2,r*(L.gap||1.1)),list=[];
+    for(let y=step/2;y<h;y+=step)for(let x=step/2;x<w;x+=step){const xi=Math.min(w-1,Math.max(0,(x+(R()-.5)*step)|0)),yi=Math.min(h-1,Math.max(0,(y+(R()-.5)*step)|0)),i=(yi*w+xi)*4;
+      if(L.th!=null&&Math.abs(cur[i]-B[i])+Math.abs(cur[i+1]-B[i+1])+Math.abs(cur[i+2]-B[i+2])<L.th)continue;list.push([xi,yi])}
+    shuf(list,R);c.lineCap=L.cap||'round';c.lineJoin='round';
+    const flat=o.flat||6,inert=o.inert??.4,stop=L.stop||o.stop||60,maxL=L.len||6;
+    for(const[x0,y0]of list){const i0=(y0*w+x0)*4;let col=[B[i0],B[i0+1],B[i0+2]];if(o.col)col=o.col(col[0],col[1],col[2],x0,y0,R);
+      const j=L.jit??o.jit??0,cc=[cl(col[0]+(R()-.5)*j),cl(col[1]+(R()-.5)*j),cl(col[2]+(R()-.5)*j)];
+      let x=x0,y=y0,px=0,py=0;const pts=[[x,y]];
+      for(let s=0;s<maxL;s++){const k=Math.min(h-1,Math.max(0,y|0))*w+Math.min(w-1,Math.max(0,x|0));let dx,dy;
+        if(o.dir)[dx,dy]=o.dir(x,y,R);
+        else if(G.mg[k]<flat){if(s>0){dx=px;dy=py}else{const a=o.flatA?o.flatA(x,y):R()*6.283;dx=Math.cos(a);dy=Math.sin(a)}}
+        else{dx=-G.gy[k];dy=G.gx[k];const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n}
+        if(s===0&&o.spread){const a=Math.atan2(dy,dx)+(R()-.5)*o.spread;dx=Math.cos(a);dy=Math.sin(a)}
+        if(s>0){if(dx*px+dy*py<0){dx=-dx;dy=-dy}dx=dx*(1-inert)+px*inert;dy=dy*(1-inert)+py*inert;const n=Math.hypot(dx,dy)||1;dx/=n;dy/=n}
+        x+=dx*r;y+=dy*r;if(x<0||y<0||x>=w||y>=h)break;
+        const k2=((y|0)*w+(x|0))*4;if(s>=1&&Math.abs(B[k2]-B[i0])+Math.abs(B[k2+1]-B[i0+1])+Math.abs(B[k2+2]-B[i0+2])>stop)break;
+        pts.push([x,y]);px=dx;py=dy}
+      c.lineWidth=r*2*(L.wf||1)*(.85+R()*.3);const a=L.a??1;
+      if(o.rim){c.strokeStyle=`rgba(${cc[0]*o.rim|0},${cc[1]*o.rim|0},${cc[2]*o.rim|0},${a})`;drawPath(c,pts);c.lineWidth*=.7}
+      c.strokeStyle=`rgba(${cc[0]|0},${cc[1]|0},${cc[2]|0},${a})`;drawPath(c,pts)}
+  }
+}
+function impasto(c,w,h,amt,ang){ // 물감 두께: 붓자국 가장자리에 빛과 그림자
+  const im=c.getImageData(0,0,w,h),d=im.data,L=new Float32Array(w*h);for(let i=0;i<w*h;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  const ca=Math.cos(ang??-.8),sa=Math.sin(ang??-.8);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;let s=((L[i+1]-L[i-1])*ca+(L[i+w]-L[i-w])*sa)*amt;s=s>45?45:s<-45?-45:s;d[i*4]+=s;d[i*4+1]+=s;d[i*4+2]+=s}
+  c.putImageData(im,0,0);
+}
+function cracks(c,w,h,R,k){ // 오래된 유화의 잔금
+  const n=Math.round(w*h/2600);c.save();c.lineCap='round';c.lineJoin='round';
+  for(let q=0;q<n;q++){let x=R()*w,y=R()*h,a=R()*6.283;const p=[[x,y]];const m=3+(R()*7|0);for(let s=0;s<m;s++){a+=(R()-.5)*1.6;x+=Math.cos(a)*8*k;y+=Math.sin(a)*8*k;p.push([x,y])}
+    c.lineWidth=.8*k;c.strokeStyle='rgba(30,16,6,.30)';drawPath(c,p);c.strokeStyle='rgba(255,236,200,.10)';c.translate(.9*k,.9*k);drawPath(c,p);c.setTransform(1,0,0,1,0,0)}
+  c.restore();
+}
+function glow(c,w,h,r,a){const d=blur(c.getImageData(0,0,w,h).data,w,h,r);const t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').putImageData(new ImageData(d,w,h),0,0);c.save();c.globalCompositeOperation='screen';c.globalAlpha=a;c.drawImage(t,0,0);c.restore()}
+const lerp3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const swirlF=(k,f)=>(x,y)=>Math.sin(x*.011*f/k+Math.sin(y*.017*f/k)*1.8)*1.6+Math.cos(y*.012*f/k+x*.004/k)*1.4;
+
+const FX={
+ren(c,S,w,h,R,k){ // 스푸마토, 흙빛 글레이즈, 누렇게 바랜 바니시와 잔금
+  const K=blur(kuwa(S.data,w,h,7*k),w,h,2*k);
+  const T=tone(K,w,h,(r,g,b)=>{let[hh,s,l]=rgb2hsl(r,g,b);s=s*.6;hh=hmix(hh,.08,.3);l=curve(l*255,5.5)/255*.9+.02;const o=hsl2rgb(hh,s,l);return[cl(o[0]*1.05+12),cl(o[1]*.96+5),cl(o[2]*.74)]});
+  c.putImageData(new ImageData(T,w,h),0,0);
+  paint(c,T,w,h,R,{inert:.5,layers:[{r:9*k,len:7,a:.55,jit:10},{r:4.5*k,len:5,a:.5,th:22,jit:8}]});
+  impasto(c,w,h,.35);c.save();c.globalCompositeOperation='multiply';c.fillStyle='rgba(255,208,130,.32)';c.fillRect(0,0,w,h);c.restore();
+  vignette(c,w,h,.8,'rgba(28,14,4,1)',null,null,.18);cracks(c,w,h,R,k);canvasTex(c,w,h,.3)},
+bar(c,S,w,h,R,k){ // 테네브리즘: 어둠 속 한 줄기 빛
+  const K=kuwa(S.data,w,h,7*k);let[sx,sy]=brightSpot(blur(S.data,w,h,10*k),w,h);sx=sx*.4+w*.3;sy=sy*.4+h*.24;const D=Math.hypot(w,h)*.52;
+  const T=tone(K,w,h,(r,g,b,i)=>{const x=i%w,y=(i/w)|0;let f=Math.max(0,1-Math.hypot(x-sx,y-sy)/D);f=.05+.95*Math.pow(f,1.4);let[hh,s,l]=rgb2hsl(r,g,b);l=Math.min(.86,Math.pow(l,1.45)*f*1.5);s=Math.min(1,s*1.05+.12);hh=hmix(hh,.08,.4);const o=hsl2rgb(hh,s,l);return[cl(o[0]*1.08+3),cl(o[1]),cl(o[2]*.78)]});
+  c.fillStyle='#0c0704';c.fillRect(0,0,w,h);c.putImageData(new ImageData(T,w,h),0,0);
+  paint(c,T,w,h,R,{inert:.5,layers:[{r:13*k,len:6,a:.85,jit:12},{r:6.5*k,len:5,a:.88,th:24,jit:10},{r:3.2*k,len:4,a:.9,th:44,jit:8}]});
+  impasto(c,w,h,.6);vignette(c,w,h,.92,'rgba(6,4,2,1)',sx,sy,.08);canvasTex(c,w,h,.35)},
+roc(c,S,w,h,R,k){ // 파스텔, 깃털 같은 곡선 붓질, 뽀얀 빛
+  const K=kuwa(S.data,w,h,6*k);
+  const T=tone(K,w,h,(r,g,b)=>{let[hh,s,l]=rgb2hsl(r,g,b);l=.4+.56*Math.pow(l,.75);s=Math.min(.55,s*.75+.18);if(hh<.11||hh>.85)hh=hmix(hh,.96,.35);else if(hh>.35&&hh<.78)hh=hmix(hh,.55,.55);else if(hh<.2)hh=hmix(hh,.13,.4);else hh=hmix(hh,.38,.35);return hsl2rgb(hh,s,l)});
+  c.putImageData(new ImageData(T,w,h),0,0);
+  paint(c,T,w,h,R,{flat:8,flatA:swirlF(k,.8),inert:.78,stop:45,layers:[{r:11*k,len:12,a:.6,jit:26},{r:5.5*k,len:9,a:.62,th:16,jit:22},{r:2.8*k,len:6,a:.62,th:30,jit:16}]});
+  impasto(c,w,h,.35);glow(c,w,h,10*k,.28);vignette(c,w,h,.75,'rgba(255,246,236,1)',null,null,.3);canvasTex(c,w,h,.15)},
+neo(c,S,w,h,R,k){ // 매끈한 도자기 같은 살결, 또렷한 윤곽, 차갑고 맑은 색에 빨강 하나
+  const K=blur(kuwa(kuwa(S.data,w,h,5*k),w,h,4*k),w,h,1.2*k);
+  const T=tone(K,w,h,(r,g,b)=>{let[hh,s,l]=rgb2hsl(r,g,b);const red=(hh<.035||hh>.95)&&s>.3;s=red?Math.min(1,s*1.35):s*.42;l=curve(l*255,4.5)/255*.92+.04;const o=hsl2rgb(hh,s,l);return[cl(o[0]*.97),cl(o[1]),cl(o[2]*1.05+8)]});
+  c.putImageData(new ImageData(T,w,h),0,0);
+  paint(c,T,w,h,R,{inert:.6,layers:[{r:6*k,len:6,a:.35,jit:6},{r:3*k,len:5,a:.3,th:10,jit:4}]});
+  c.save();c.globalCompositeOperation='multiply';c.fillStyle='rgba(235,225,205,.25)';c.fillRect(0,0,w,h);c.restore();vignette(c,w,h,.45,'rgba(30,28,26,1)',null,null,.3);
+  edgesInk(c,grads(K,w,h),w,h,60,[38,34,40],2.4);canvasTex(c,w,h,.28)},
+rom(c,S,w,h,R,k){ // 금빛 노을과 폭풍의 어둠, 소용돌이치는 큰 붓질
+  const K=kuwa(S.data,w,h,7*k),[sx,sy]=brightSpot(blur(S.data,w,h,8*k),w,h);
+  const T=tone(K,w,h,(r,g,b)=>{const l=(r+g+b)/765,wm=Math.pow(l,1.3);r=r*.78+wm*85;g=g*.78+wm*48;b=b*.82+(1-l)*40;let[hh,s,ll]=rgb2hsl(r,g,b);s=Math.min(1,s*1.3+.05);if(ll<.35)hh=hmix(hh,.66,.35);return hsl2rgb(hh,s,curve(ll*255,6)/255)});
+  c.putImageData(new ImageData(T,w,h),0,0);
+  paint(c,T,w,h,R,{flat:8,flatA:swirlF(k,.7),inert:.62,layers:[{r:16*k,len:8,a:.72,jit:28},{r:8*k,len:6,a:.78,th:22,jit:24},{r:4*k,len:4,a:.85,th:42,jit:16}]});
+  const g=c.createRadialGradient(sx,sy,0,sx,sy,Math.max(w,h)*.55);g.addColorStop(0,'rgba(255,205,120,.55)');g.addColorStop(1,'rgba(255,205,120,0)');c.save();c.globalCompositeOperation='screen';c.fillStyle=g;c.fillRect(0,0,w,h);c.restore();
+  impasto(c,w,h,.55);vignette(c,w,h,.8,'rgba(12,10,28,1)',sx,sy,.15);canvasTex(c,w,h,.3)},
+rea(c,S,w,h,R,k){ // 흙빛 수수한 색, 팔레트 나이프로 두껍게
+  const K=kuwa(S.data,w,h,6*k);
+  const T=tone(K,w,h,(r,g,b)=>{const l=.299*r+.587*g+.114*b;r=r*.35+l*.65;g=g*.35+l*.65;b=b*.35+l*.65;return[cl((r*1.05+12)*.86),cl((g*.95+3)*.86),cl(b*.7*.86)]});
+  c.putImageData(new ImageData(T,w,h),0,0);
+  paint(c,T,w,h,R,{inert:1,layers:[{r:11*k,len:3,a:.92,jit:16,cap:'butt',wf:1.5},{r:5.5*k,len:3,a:.92,th:18,jit:12,cap:'butt',wf:1.5},{r:3*k,len:2,a:.9,th:36,jit:10,cap:'butt',wf:1.4}]});
+  impasto(c,w,h,.75);vignette(c,w,h,.5);canvasTex(c,w,h,.4)},
+imp(c,S,w,h,R,k){ // 섞지 않은 맑은 색의 짧은 붓터치, 보라색 그림자
+  const ref=blur(S.data,w,h,1.2*k);
+  const col=(r,g,b,x,y,R2)=>{let[hh,s,l]=rgb2hsl(r,g,b);if(l<.42){hh=hmix(hh,.72,.5*(1-l/.42));s=Math.max(s,.38)}l=.2+.78*Math.pow(l,.8)+(R2()-.5)*.1;s=Math.min(1,s*1.3+.08);hh+=(R2()-.5)*.08;return hsl2rgb(hh,s,Math.min(.95,Math.max(.05,l)))};
+  c.fillStyle='#f2ece0';c.fillRect(0,0,w,h);putA(c,tone(blur(S.data,w,h,9*k),w,h,(r,g,b)=>{let[hh,s,l]=rgb2hsl(r,g,b);return hsl2rgb(hh,Math.min(1,s*1.3),.25+.7*l)}),w,h,.55);
+  paint(c,ref,w,h,R,{col,spread:.9,layers:[{r:10*k,len:2,a:.9,gap:1.2,jit:20},{r:6.5*k,len:2,a:.92,th:20,jit:18},{r:4*k,len:2,a:.95,th:34,jit:16}]});
+  impasto(c,w,h,.4);canvasTex(c,w,h,.25)},
+poi(c,S,w,h,R,k){ // 순색 점을 나란히 찍어 눈에서 섞이게
+  const T=tone(blur(S.data,w,h,2*k),w,h,(r,g,b)=>{let[hh,s,l]=rgb2hsl(r,g,b);return hsl2rgb(hh,Math.min(1,s*1.35+.05),l)}),G=grads(T,w,h);
+  const pal=['#ffffff','#f7e14a','#f4a62a','#e8452c','#c8205a','#8a3fa0','#3a4fc4','#2d8fd8','#33b5a5','#3f9a3a','#9bcf3e','#f2c9a0','#6b4a2e','#1c1f3a'].map(hex);
+  c.fillStyle='#fbf7ec';c.fillRect(0,0,w,h);putA(c,tone(blur(S.data,w,h,6*k),w,h,(r,g,b)=>[r*.45+135,g*.45+132,b*.45+125]),w,h,.4);
+  const pc=(r,g,b,x,y,R2)=>nearest(pal,cl(r+(R2()-.5)*46),cl(g+(R2()-.5)*46),cl(b+(R2()-.5)*46));
+  strokes(c,T,G,w,h,{size:8.5*k,len:0,shape:'dot',gap:.78,col:pc},R);strokes(c,T,G,w,h,{size:6*k,len:0,shape:'dot',gap:1.05,col:pc},R);
+  strokes(c,T,G,w,h,{size:4.4*k,len:0,shape:'dot',gap:1.5,edgeOnly:40,col:(r,g,b)=>nearest(pal,r,g,b)},R)},
+pos(c,S,w,h,R,k){ // 소용돌이치는 두터운 붓질, 강렬한 보색, 굵은 윤곽
+  const K=kuwa(S.data,w,h,4*k);
+  const T=tone(K,w,h,(r,g,b)=>{let[hh,s,l]=rgb2hsl(r,g,b);s=Math.min(1,s*1.6+.14);if(l<.34){hh=hmix(hh,.62,.35);l*=.9}else if(l>.66)hh=hmix(hh,.14,.4);return hsl2rgb(hh,s,.08+.86*l)});
+  c.putImageData(new ImageData(T,w,h),0,0);
+  paint(c,T,w,h,R,{flat:12,flatA:swirlF(k,1),inert:.55,rim:.6,stop:70,layers:[{r:7.5*k,len:9,a:1,jit:26},{r:4.5*k,len:7,a:1,th:20,jit:24},{r:2.8*k,len:5,a:1,th:36,jit:20}]});
+  edgesInk(c,grads(blur(K,w,h,1.5*k),w,h),w,h,85,[24,32,84],2);impasto(c,w,h,.5);canvasTex(c,w,h,.2)},
+fau(c,S,w,h,R,k){ // 대상과 상관없는 강렬한 순색, 크고 거친 붓질
+  const K=kuwa(S.data,w,h,6*k);
+  const wr=['#3b1f6e','#178a5a','#e2332a','#ff8c1a','#ffd23a','#fff3d2'].map(hex),cr=['#1b1f6b','#6a2a9a','#1f7fd1','#14b59a','#a6e04a','#fff3d2'].map(hex);
+  const T=tone(K,w,h,(r,g,b)=>{let[hh,s,l]=rgb2hsl(r,g,b);const q=Math.min(5,Math.max(0,Math.floor(Math.pow(l,.9)*6))),base=((hh<.17||hh>.85)&&s>.12?wr:cr)[q],v=hsl2rgb(hh+.05,1,Math.min(.6,Math.max(.35,l))),m=.3;return[base[0]*(1-m)+v[0]*m,base[1]*(1-m)+v[1]*m,base[2]*(1-m)+v[2]*m]});
+  c.fillStyle='#f4eee0';c.fillRect(0,0,w,h);
+  paint(c,T,w,h,R,{inert:.8,layers:[{r:10*k,len:4,a:.95,gap:1.5,jit:30,cap:'butt',wf:1.1},{r:5*k,len:4,a:.95,th:30,jit:26},{r:2.6*k,len:3,a:.95,th:52,jit:20}]});
+  edgesInk(c,grads(blur(K,w,h,2*k),w,h),w,h,70,[25,50,160],2.6);impasto(c,w,h,.3);canvasTex(c,w,h,.25)},
+exp(c,S,w,h,R,k){ // 일그러진 형태, 거슬리는 색, 목판화 같은 굵은 검은 선
+  const base=warp(S,w,h,(x,y)=>[x+Math.sin(y*.02/k)*8*k+Math.sin(y*.071)*2,y+Math.sin(x*.015/k)*11*k]);const K=kuwa(base.data,w,h,5*k);
+  const T=tone(K,w,h,(r,g,b)=>{let[hh,s,l]=rgb2hsl(r,g,b);l=Math.round(Math.pow(l,.9)*5)/5;s=Math.min(1,s*1.7+.3);if(hh>.15&&hh<.45)hh=.28;else if(hh<.15||hh>.9)hh=hh<.5?.03:.97;else hh=hmix(hh,.75,.35);return hsl2rgb(hh,s,.08+.72*l)});
+  c.putImageData(new ImageData(T,w,h),0,0);
+  const D=[.5,-.5,1.05,-1.05,2.1,-2.1];
+  paint(c,T,w,h,R,{dir:(x,y,R2)=>{const a=D[(R2()*D.length)|0];return[Math.cos(a),Math.sin(a)]},inert:1,layers:[{r:8*k,len:4,a:.9,jit:34,cap:'butt'},{r:4*k,len:4,a:.9,th:24,jit:30,cap:'butt'}]});
+  edgesInk(c,grads(blur(K,w,h,2.2*k),w,h),w,h,32,[10,6,8],1.1);impasto(c,w,h,.3);vignette(c,w,h,.5);canvasTex(c,w,h,.25)},
+cub(c,S,w,h,R,k){const cs=Math.round(58*k),gw=Math.ceil(w/cs)+1,gh=Math.ceil(h/cs)+1,seeds=[];
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)seeds.push({x:(x+R())*cs,y:(y+R())*cs,ox:(R()-.5)*cs*.4,oy:(R()-.5)*cs*.4,a:R()*6.283,n:0,r:0,g:0,b:0});
+  const own=new Int32Array(w*h),s=kuwa(S.data,w,h,5*k);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const cx=(x/cs)|0,cy=(y/cs)|0;let best=-1,bd=1e12;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=cx+i,Y=cy+j;if(X<0||Y<0||X>=gw||Y>=gh)continue;const q=Y*gw+X,p=seeds[q];const ddx=(x-p.x)*1.25,ddy=y-p.y,d=ddx*ddx+ddy*ddy+Math.abs(ddx*ddy)*.9;if(d<bd){bd=d;best=q}}own[y*w+x]=best}
+  const im=new ImageData(w,h),d=im.data;
+  for(let i=0;i<w*h;i++){const p=seeds[own[i]],x=i%w,y=(i/w)|0;const u=Math.min(w-1,Math.max(0,(x+p.ox)|0)),v=Math.min(h-1,Math.max(0,(y+p.oy)|0)),j=(v*w+u)*4;p.n++;p.r+=s[j];p.g+=s[j+1];p.b+=s[j+2]}
+  for(let i=0;i<w*h;i++){const p=seeds[own[i]],x=i%w,y=(i/w)|0;const u=Math.min(w-1,Math.max(0,(x+p.ox)|0)),v=Math.min(h-1,Math.max(0,(y+p.oy)|0)),j=(v*w+u)*4;
+    let r=(s[j]*.55+p.r/p.n*.45),g=(s[j+1]*.55+p.g/p.n*.45),b=(s[j+2]*.55+p.b/p.n*.45);const sh=((x-p.x)*Math.cos(p.a)+(y-p.y)*Math.sin(p.a))/cs*42;
+    const l0=.299*r+.587*g+.114*b,l=l0+sh;const t=curve(Math.min(255,Math.max(0,l)),7)/255;r=30+205*t+(r-l0)*.28;g=25+182*t+(g-l0)*.28;b=18+140*t+(b-l0)*.28;
+    const edge=(x+1<w&&own[i+1]!==own[i])||(y+1<h&&own[i+w]!==own[i]);const e=edge?.25:1;d[i*4]=cl(r*e);d[i*4+1]=cl(g*e);d[i*4+2]=cl(b*e);d[i*4+3]=255}
+  c.putImageData(im,0,0);const B=c.getImageData(0,0,w,h).data;strokes(c,B,grads(B,w,h),w,h,{size:2.6*k,len:8*k,alpha:.4,gap:1.5,jit:16,angle:.78,spread:.2},R);impasto(c,w,h,.25);canvasTex(c,w,h,.35)},
+fut(c,S,w,h,R,k){const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;const t=tmp.getContext('2d');t.putImageData(new ImageData(kuwa(S.data,w,h,3*k),w,h),0,0);
+  c.fillStyle='#14121c';c.fillRect(0,0,w,h);const n=8,dx=w*.024*k,dy=-h*.013*k;for(let i=n-1;i>=0;i--){c.globalAlpha=i?.24:.85;c.drawImage(tmp,-i*dx,-i*dy)}c.globalAlpha=1;
+  const im=c.getImageData(0,0,w,h);mapPix(im,(r,g,b)=>{let[hh,s,l]=rgb2hsl(r,g,b);l=Math.round(l*6)/6;s=Math.min(1,s*1.7+.2);return hsl2rgb(hh,s,.1+.8*l)});c.putImageData(im,0,0);
+  const cx=w*(.35+R()*.3),cy=h*(.35+R()*.3);for(let i=0;i<22;i++){const a=R()*6.283,a2=a+.05+R()*.12,L=Math.hypot(w,h);c.fillStyle=i%2?'rgba(255,255,255,.12)':'rgba(255,190,40,.15)';c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*L,cy+Math.sin(a)*L);c.lineTo(cx+Math.cos(a2)*L,cy+Math.sin(a2)*L);c.fill()}
+  const B=c.getImageData(0,0,w,h).data,G=grads(B,w,h);strokes(c,B,G,w,h,{size:3.4*k,len:30*k,alpha:.6,gap:1.5,jit:22,angle:Math.atan2(dy,dx),spread:.12,cap:'butt'},R);
+  edgesInk(c,G,w,h,80,[20,16,30],2);impasto(c,w,h,.2)},
+sur(c,S,w,h,R,k){ // 녹아내리는 형태, 맑은 하늘과 황토 들판, 정밀하고 매끈한 묘사
+  const amp=h*.12;const base=warp(S,w,h,(x,y)=>{const t=Math.max(0,(y/h-.4)/.6);return[x+Math.sin(y*.03)*2*t,y-Math.pow(t,1.5)*amp*(.6+.4*Math.sin(x*.021/k+1.3)+.3*Math.sin(x*.067))]});
+  const K=blur(kuwa(kuwa(base.data,w,h,3.5*k),w,h,3*k),w,h,1*k),M=grads(blur(K,w,h,7*k),w,h).mg;
+  const sky0=[22,64,140],sky1=[244,214,150],gr0=[214,160,86],gr1=[96,56,26],hz=.58;
+  const T=tone(K,w,h,(r,g,b,i)=>{const y=(i/w)|0,v=y/h,l=(.299*r+.587*g+.114*b)/255;const env=v<hz?lerp3(sky0,sky1,Math.pow(v/hz,1.3)):lerp3(gr0,gr1,(v-hz)/(1-hz));
+    const sm=1-Math.min(1,M[i]/28),m=.2+.62*sm*sm,lit=.55+.6*l;const du=lerp3([20,40,80],[255,214,150],l);r=r*.5+du[0]*.5;g=g*.5+du[1]*.5;b=b*.5+du[2]*.5;
+    return[cl(r*(1-m)+env[0]*lit*m),cl(g*(1-m)+env[1]*lit*m),cl(b*(1-m)+env[2]*lit*m)]});
+  c.putImageData(new ImageData(T,w,h),0,0);
+  const g=c.createLinearGradient(0,h*(hz-.04),0,h*(hz+.03));g.addColorStop(0,'rgba(255,240,200,0)');g.addColorStop(.6,'rgba(255,240,200,.35)');g.addColorStop(1,'rgba(255,240,200,0)');c.fillStyle=g;c.fillRect(0,0,w,h);
+  edgesInk(c,grads(K,w,h),w,h,55,[28,22,30],2.2);vignette(c,w,h,.45);canvasTex(c,w,h,.1)},
+abs(c,S,w,h,R,k){const Bb=blur(S.data,w,h,14*k),B=blur(S.data,w,h,4*k),G=grads(B,w,h);
+  const pal=[];for(let i=0;i<40;i++){const x=(R()*w)|0,y=(R()*h)|0,j=(y*w+x)*4;let[hh,s,l]=rgb2hsl(B[j],B[j+1],B[j+2]);pal.push(hsl2rgb(hh,Math.min(1,s*1.6+.2),Math.min(.7,Math.max(.25,l))))}
+  c.putImageData(mapPix(new ImageData(new Uint8ClampedArray(Bb),w,h),(r,g,b)=>{let[hh,s,l]=rgb2hsl(r,g,b);return hsl2rgb(hh,Math.min(1,s*1.5),Math.round(l*4)/4*.8+.1)}),0,0);
+  strokes(c,B,G,w,h,{size:18*k,len:46*k,alpha:.55,gap:1.4,jit:50,angle:'random',cap:'butt',col:(r,g,b,x,y,R2)=>R2()<.3?pal[(R2()*pal.length)|0]:[r,g,b]},R);
+  const inks=['#111111','#f5f2ea','#e6b422','#b3261e',...pal.slice(0,4).map(p=>`rgb(${p[0]|0},${p[1]|0},${p[2]|0})`)];c.lineCap='round';c.lineJoin='round';
+  for(let n=0;n<70;n++){c.strokeStyle=inks[(R()*inks.length)|0];c.globalAlpha=.75+R()*.25;let x=R()*w,y=R()*h,a=R()*6.283;c.lineWidth=(.8+R()*3.5)*k;c.beginPath();c.moveTo(x,y);for(let s=0;s<40;s++){a+=(R()-.5)*1.3;x+=Math.cos(a)*14*k;y+=Math.sin(a)*14*k;c.lineTo(x,y)}c.stroke()}
+  for(let n=0;n<260;n++){c.fillStyle=inks[(R()*inks.length)|0];c.globalAlpha=.85;c.beginPath();c.arc(R()*w,R()*h,(.6+R()*R()*6)*k,0,6.283);c.fill()}c.globalAlpha=1;impasto(c,w,h,.3);canvasTex(c,w,h,.3)},
+pop(c,S,w,h,R,k){ // 같은 얼굴을 네 가지 인쇄 색으로 반복(실크스크린), 망점과 굵은 윤곽
+  const hw=w>>1,hh=h>>1,t=document.createElement('canvas');t.width=w;t.height=h;t.getContext('2d').putImageData(S,0,0);
+  const sm=document.createElement('canvas');sm.width=hw;sm.height=hh;const sx=sm.getContext('2d');sx.drawImage(t,0,0,hw,hh);
+  const kk=k*.5,B=kuwa(blur(sx.getImageData(0,0,hw,hh).data,hw,hh,1.2*kk),hw,hh,2.5*kk),G=grads(B,hw,hh),Lm=new Float32Array(hw*hh);
+  for(let i=0;i<hw*hh;i++)Lm[i]=.299*B[i*4]+.587*B[i*4+1]+.114*B[i*4+2];
+  const so=Array.from(Lm).sort((a,b)=>a-b),q=f=>so[Math.min(so.length-1,(so.length*f)|0)],t1=q(.2),t2=q(.48),t3=q(.78);
+  const P=[['#111111','#ff2d6f','#ffe100','#fff7f0'],['#111111','#1f63ff','#ff8a00','#c8f7ff'],['#111111','#00a86b','#ff4fd8','#fff36b'],['#111111','#7b2cff','#00e0c6','#ffb3c7']].map(p=>p.map(hex));
+  c.fillStyle='#111';c.fillRect(0,0,w,h);
+  for(let p=0;p<4;p++){const im=sx.createImageData(hw,hh),d=im.data,pl=P[p];
+    for(let i=0;i<hw*hh;i++){const l=Lm[i],lv=l<t1?0:l<t2?1:l<t3?2:3,cc=pl[lv];d[i*4]=cc[0];d[i*4+1]=cc[1];d[i*4+2]=cc[2];d[i*4+3]=255}
+    sx.putImageData(im,0,0);
+    if(p%2===0){const ds=Math.max(4,6*kk);sx.fillStyle=`rgba(${pl[1][0]},${pl[1][1]},${pl[1][2]},.9)`;for(let y=0;y<hh;y+=ds)for(let x=(y/ds)%2?ds/2:0;x<hw;x+=ds){const i=((y|0)*hw+(x|0));if(Lm[i]<t3)continue;sx.beginPath();sx.arc(x,y,ds*.3,0,6.283);sx.fill()}}
+    edgesInk(sx,G,hw,hh,40,[10,10,10],1.1);c.drawImage(sm,(p&1)*hw,(p>>1)*hh)}
+  c.fillStyle='#111';c.fillRect(hw-1,0,2,h);c.fillRect(0,hh-1,w,2)}
+};
+
+/* ---------- 실행: 기기에서 바로 ---------- */
+async function run(){
+  if(!srcCanvas){say('먼저 사진을 골라 주세요.');return}
+  if(mode==='ai')return runAI();
+  if(busy)return;busy=true;const m=mv(cur);setBusy(`${m.name}의 붓질로 그리는 중…`);
+  await new Promise(r=>setTimeout(r,40));
+  try{
+    const w=srcCanvas.width,h=srcCanvas.height,out=document.createElement('canvas');out.width=w;out.height=h;
+    const c=out.getContext('2d',{willReadFrequently:true}),S=srcCanvas.getContext('2d').getImageData(0,0,w,h);
+    const k=+$('brush').value*Math.max(.55,Math.max(w,h)/1000);
+    FX[m.id](c,S,w,h,rng(seed*7919+m.id.charCodeAt(0)),k);c.globalAlpha=1;
+    resultURL=out.toDataURL('image/jpeg',.9);resultName=m.name+' · 기기 필터';say(m.id==='sur'||m.id==='abs'?`${m.name}는 알고리즘으로 흉내 내기 어려운 사조라, AI로 다시 그리기가 훨씬 그럴듯해요.`:'');
+  }catch(e){say('그리다가 멈췄어요. 다시 눌러 주세요.');console.error(e)}
+  setBusy();busy=false;show();
+}
+
+/* ---------- 실행: AI로 다시 그리기 ---------- */
+function buildPrompt(){const m=mv(cur),x=($('extra')?.value||'').trim();
+  return `Transform this photograph into an original painting in the style of ${m.en} (${m.name}, ${m.y[0]}-${m.y[1]}).\n`+
+  (m.loose?`Let the photo's colors and main shapes drive an abstract composition; the scene may become barely recognizable.\n`:`Keep the same scene, people, objects, layout and poses so it is clearly the same picture.\n`)+
+  `Apply these features of the movement (written in Korean):\n`+F.slice(0,5).map(([k,l])=>`- ${l}: ${m[k]}`).join('\n')+
+  `\nMake it look like a real painting with the medium, surface and texture of that era. Do not copy or imitate any specific existing artwork, and do not add text, a signature or a frame.`+(x?`\nAlso: ${x}`:'');}
+$('extra').addEventListener('input',()=>$('prompt').textContent=buildPrompt());
+function modelName(){return cfg.model==='custom'?(cfg.custom||'').trim():cfg.model}
+const COST={'gemini-3.1-flash-image':'약 100원','gemini-3.1-flash-lite-image':'약 50원','gemini-3-pro-image':'요금 높음'};
+function setRunLabel(){$('run').textContent=mode==='ai'?`AI로 ${mv(cur).name} 그리기 · 한 장 ${COST[cfg.model]||'요금 확인'}`:'그림으로 바꾸기'}
+async function runAI(){
+  if(busy)return;
+  if(!key){openSet();say('AI로 그리려면 Gemini API 키를 먼저 넣어 주세요.');return}
+  const model=modelName();if(!model){openSet();return}
+  busy=true;const m=mv(cur),runId=Date.now();lastRunId=runId;setBusy(`AI가 ${m.name} 그림으로 다시 그리는 중…\n보통 10~40초 걸려요`);say('');
+  try{
+    const s=Math.min(1,1024/Math.max(srcCanvas.width,srcCanvas.height)),cv=document.createElement('canvas');cv.width=Math.round(srcCanvas.width*s);cv.height=Math.round(srcCanvas.height*s);cv.getContext('2d').drawImage(srcCanvas,0,0,cv.width,cv.height);
+    const b64=cv.toDataURL('image/jpeg',.9).split(',')[1];
+    const body=JSON.stringify({contents:[{role:'user',parts:[{text:buildPrompt()},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{responseModalities:['TEXT','IMAGE']}});
+    let res=await callG('v1beta',model,body);if(res.status===404)res=await callG('v1',model,body);
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(errText(res.status,j));
+    const parts=(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought);let img=null,txt='';
+    for(const p of parts){const d=p.inlineData||p.inline_data;if(d&&d.data)img=d;if(p.text)txt+=p.text}
+    if(!img){const why=j.promptFeedback?.blockReason||j.candidates?.[0]?.finishReason||'';throw new Error('그림이 오지 않았어요.'+(why?` (이유: ${why})`:'')+(txt?` AI의 말: ${txt.slice(0,160)}`:''))}
+    if(lastRunId!==runId)return;
+    resultURL=`data:${img.mimeType||img.mime_type||'image/png'};base64,${img.data}`;resultName=m.name+' · AI';say('');
+  }catch(e){say(e.message==='Failed to fetch'||e.name==='TypeError'?'Google에 연결하지 못했어요. 인터넷을 확인해 주세요. Claude 안의 미리보기 창에서는 외부 연결이 막혀 있어서, 휴대폰 앱 판에서만 AI 그리기가 돼요.':e.message)}
+  setBusy();busy=false;show();
+}
+function callG(ver,model,body){return fetch(`https://generativelanguage.googleapis.com/${ver}/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body})}
+function errText(st,j){const m=j?.error?.message||'';
+  if(st===400&&/API key/i.test(m))return 'API 키가 맞지 않아요. AI 설정에서 키를 다시 확인해 주세요.';
+  if(st===403)return 'API 키에 권한이 없어요. 키를 만든 프로젝트에서 Gemini API가 켜져 있는지 확인해 주세요.';
+  if(st===429)return '사용 한도에 걸렸어요. 이미지 생성은 무료 등급에서 안 되니, 키를 만든 Google 계정에 결제가 설정돼 있는지 확인해 주세요.'+(m?` (${m.slice(0,120)})`:'');
+  if(st===404)return `"${modelName()}" 모델을 찾지 못했어요. AI 설정에서 다른 모델을 골라 주세요.`;
+  return `AI 요청이 실패했어요 (${st}). ${m.slice(0,180)}`}
+
+/* ---------- 모드, 설정, 저장 ---------- */
+function setMode(x){mode=x;$('mLocal').setAttribute('aria-pressed',x==='local');$('mAI').setAttribute('aria-pressed',x==='ai');$('localBox').hidden=x!=='local';$('aiBox').hidden=x!=='ai';setRunLabel()}
+$('mLocal').onclick=()=>setMode('local');$('mAI').onclick=()=>setMode('ai');
+$('run').onclick=()=>{if(mode==='local')seed++;run()};
+$('brush').addEventListener('change',()=>{if(srcCanvas&&mode==='local')run()});
+function openSet(){$('key').value=key;$('model').value=cfg.model;$('customModel').value=cfg.custom||'';$('customWrap').hidden=cfg.model!=='custom';try{$('dlg').showModal()}catch(e){$('dlg').setAttribute('open','')}}
+$('gear').onclick=openSet;
+$('model').onchange=()=>$('customWrap').hidden=$('model').value!=='custom';
+$('setForm').addEventListener('submit',e=>{if(e.submitter&&e.submitter.value!=='ok')return;key=$('key').value.trim();cfg={model:$('model').value,custom:$('customModel').value.trim()};LS.set('sajo.cfg.v1',cfg);try{key?localStorage.setItem('sajo.key',key):localStorage.removeItem('sajo.key')}catch(err){}setRunLabel();say(key?'AI 설정을 이 기기에 저장했어요.':'')});
+$('keyDel').onclick=()=>{key='';$('key').value='';try{localStorage.removeItem('sajo.key')}catch(e){}say('이 기기에서 API 키를 지웠어요.')};
+let dl=null;try{window.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{})}catch(e){}
+function today(){const d=new Date();return`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`}
+async function saveBlob(blob,name){
+  if(dl){try{await dl.save({filename:name,data:blob});say('저장했어요.');return}catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='host_unavailable'){say('이 화면에서는 저장이 안 돼요. 브라우저에서 열어 저장해 주세요.');return}}}
+  try{const f=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say('저장했어요. 다운로드 폴더나 갤러리를 확인해 주세요.');
+}
+const toBlob=(cv,t,q)=>new Promise(r=>cv.toBlob(r,t,q));
+$('save').onclick=async()=>{if(!resultURL)return;const i=await loadImage(resultURL),cv=document.createElement('canvas');cv.width=i.naturalWidth;cv.height=i.naturalHeight;cv.getContext('2d').drawImage(i,0,0);saveBlob(await toBlob(cv,'image/jpeg',.93),`${mv(cur).name}_${today()}.jpg`)};
+$('save2').onclick=async()=>{if(!resultURL)return;const a=await loadImage(origURL),b=await loadImage(resultURL),H=900,wa=Math.round(a.naturalWidth*H/a.naturalHeight),wb=Math.round(b.naturalWidth*H/b.naturalHeight),pad=24,cap=70;
+  const cv=document.createElement('canvas');cv.width=wa+wb+pad*3;cv.height=H+pad*2+cap;const x=cv.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(a,pad,pad,wa,H);x.drawImage(b,pad*2+wa,pad,wb,H);
+  x.fillStyle='#151826';x.font='600 34px "IBM Plex Sans KR",sans-serif';x.textBaseline='middle';x.fillText('원본 사진',pad,pad+H+cap/2);x.fillText(resultName,pad*2+wa,pad+H+cap/2);
+  saveBlob(await toBlob(cv,'image/jpeg',.92),`${mv(cur).name}_나란히_${today()}.jpg`)};
+
+drawChips();drawTL();drawCard();setMode('local');
+try{if(navigator.serviceWorker&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#extra').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
